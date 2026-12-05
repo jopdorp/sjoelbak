@@ -19,6 +19,7 @@ SHEET = (2500.0, 620.0)
 GAP = 14.0  # 6 mm bit on each side of a 2 mm web
 DISC, DISCS, DISC_GAP = 52.0, 30, 8.0  # schijven, ANS 2.5.4, from what is left; one 6 mm cut between two of them
 MOUTH = sjoelbak.POCKET_R + 0.1  # keukenkast: pockets that open out of the outline run this far past it
+FACE_ALLOWANCE = 0.2  # the plank is faced to BOARD_T plus this, then sanded by hand
 EDGE_FENCE, EDGE_FREE = 7.0, 2.0  # keukenkast: clear of the bed's corner rabbet at x = 0 and y = 0, run off at the far edges
 OUT = Path(__file__).parent / "out" / "dxf"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -245,7 +246,9 @@ def write() -> None:
     for f in OUT.glob("*"):
         f.unlink()
     flat = [flatten(p) for p in sjoelbak.build().values()]
-    for p in flat:
+    boards = [p for p in flat if p["t"] != sjoelbak.T]  # the back wall and poortenbalk, from their own board
+    flat = [p for p in flat if p["t"] == sjoelbak.T]
+    for p in flat + boards:
         for side in "AB" if p["B"] or p["engrave"]["B"] else "A":
             document([(p, 0, 0)], p["W"], side).saveas(OUT / f"{p['label'].replace(' ', '_')}{'_B' * (side == 'B')}.dxf")
     L, H = SHEET
@@ -269,14 +272,25 @@ def write() -> None:
     Frontend(RenderContext(doc), backend).draw_layout(doc.modelspace())
     (OUT / "sheet_620x2500.svg").write_text(backend.get_string(layout.Page(L, H, layout.Units.mm)))
     used = sum(p["L"] * p["W"] for p, *_ in placed) / (L * H)
+    on_board = [(p, EDGE_FENCE, EDGE_FENCE + sum(q["W"] + GAP for q in boards[:i])) for i, p in enumerate(boards)]
+    bl, bh = (max(x + p["L"] for p, x, _ in on_board) + sjoelbak.PROFILE_D + 1, max(y + p["W"] for p, _, y in on_board) + sjoelbak.PROFILE_D + 1)
+    board = document(on_board, bh)
+    face = f"FACE_TO_{sjoelbak.BOARD_T + FACE_ALLOWANCE:g}mm"  # first job, from the spoilboard: every pocket depth counts from this face
+    board.modelspace().add_lwpolyline([(0, 0), (bl, 0), (bl, bh), (0, bh)], close=True, dxfattribs={"layer": face})
+    board.layers.add(face, color=8)
+    name = f"plank_{sjoelbak.BOARD_T:g}mm"
+    board.saveas(OUT / f"{name}.dxf")
+    preview(board, bl, bh, 1.0).save(OUT / f"{name}.png")
     with open(OUT / "cutlist.csv", "w", newline="") as f:
-        csv.writer(f).writerows([["part", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
-                                 *[[p["label"], p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
+        csv.writer(f).writerows([["part", "stock", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
+                                 *[[p["label"], stock, p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
                                     "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]
                                              + [f"engrave {sjoelbak.DIGIT_DEPTH:g}mm{' B' * (s == 'B')}" for s in "AB" if p["engrave"][s]]),
-                                    "1 mm round-over by hand" if "disc" in p else f"other face: {p['label'].replace(' ', '_')}_B.dxf as a loose part, register on OUTLINE" if p["B"] or p["engrave"]["B"] else ""]
-                                   for p, x, y in placed]])
-    print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used")
+                                    "1 mm round-over by hand" if "disc" in p else (f"pockets from the face milled to {sjoelbak.BOARD_T + FACE_ALLOWANCE:g}; " if p["t"] != sjoelbak.T else "") + (f"other face: {p['label'].replace(' ', '_')}_B.dxf as a loose part, register on OUTLINE" if p["B"] or p["engrave"]["B"] else "")]
+                                   for stock, items in ((f"{sjoelbak.T:g} mm sheet {H:g}x{L:g}", placed), (f"{sjoelbak.BOARD_T:g} mm plank, faced area {bh:g}x{bl:g}", on_board))
+                                   for p, x, y in items]])
+    print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used; "
+          f"{len(on_board)} parts on a {sjoelbak.BOARD_T:g} mm plank, faced area {bl:g} x {bh:g}")
 
 
 if __name__ == "__main__":

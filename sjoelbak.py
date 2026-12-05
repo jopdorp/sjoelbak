@@ -4,7 +4,7 @@
 x runs from the open player's end to the back wall, y across from the player's right, z up from the floor. The sides are
 full height up to the afzetbalk, which lies on them, and drop in an S-curve to a low lip at the entrance. The
 poortenbalk, standing 12 above them, and the back wall drop into 6 mm housings in the sides' inside faces, open at the
-top, and the afzetbalk sits on them in 3 mm housings in its underside. The tussenwanden go with 6 mm tenons into 7 mm
+top, and the afzetbalk sits on their tops in housings in its underside. The tussenwanden go with 6 mm tenons into 7 mm
 blind mortises in the back wall and the poortenbalk's back. The bottom sits in a 6 mm rabbet open at the lower edge of the sides and back wall, so the playing field is never cut. No tenon is relieved: each mortise runs out past its
 tenon's ends far enough to take both bits' corner radii under the shoulder.
 Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, out/dxf/, verification
@@ -15,23 +15,23 @@ from pathlib import Path
 from build123d import (Align, Axis, Box, Compound, Face, GeomType, Kind, Line, Part, Plane, Pos, Side, Spline, ThreePointArc, Wire, export_step,
                        export_stl, extrude, fillet, offset)
 
-T = 12.0  # birch ply, every part
+T = 12.0  # birch ply, every part but these two
+BOARD_T = 14.0  # back wall and poortenbalk, ANS: from a solid plank faced down on the CNC
 L, W = 2000.0, 410.0  # outside, ANS fig. 1 and 2
 FIELD_Z = T  # top of the playing field; the bottom sits flush with the sides' lower edge
 H = FIELD_Z + 51  # ANS fig. 2: 63 for the side including the bottom, so 51 above the field
 LIP, S_LEN, TIP_R = FIELD_Z + 17, 220.0, 10.0  # the sides' height at the entrance, the S-curve down to it, its rounded tip
 GATE_W, GATE_H, POST, END_POST = 60.0, 17.0, 34.0, 22.0  # ANS fig. 2
 BAR_X = L - 390  # front face of the poortenbalk, ANS fig. 1
-BACK_X = L - T  # inside face of the back wall
-AFZET_X, AFZET_W = L - 1570, 55.0  # front edge, ANS fig. 1; width scaled off fig. 1
+BACK_X = L - BOARD_T  # inside face of the back wall
+AFZET_X, AFZET_W, AFZET_HOUSING = L - 1570, 55.0, 6.0  # front edge, ANS fig. 1; width scaled off fig. 1; the sides sit this deep in its underside
 SCORES = (10, 15, 20, 5)  # left to right as the player sees them, ANS 2.3's 2-3-4-1 as points
 BAR_H = 63.0  # the poortenbalk above the field, so it stands 12 over the sides
-DIGIT_GAP, DIGIT_DEPTH = 9.0, 2.0  # stick digits on the 6 mm bit's centreline: 3 mm between strokes
+DIGIT_H, DIGIT_GAP, DIGIT_DEPTH = 18.0, 9.0, 2.0  # stick digits on the 6 mm bit's centreline: 3 mm between strokes
 TENON, MORTISE = 6.0, 7.0  # every mortise blind from the inside face, 1 mm left under the tenon
 CLEARANCE = 0.3  # per joint: a 6 mm tenon gets a 6.3 mm mortise, two passes of the 6 mm bit
 PROFILE_D, POCKET_D = 6.0, 6.0  # bits: through cuts, pockets and digits (one bit, no tool change)
 PROFILE_R, POCKET_R = PROFILE_D / 2, POCKET_D / 2
-DIGIT_H = BAR_H - GATE_H - 2 * 5 - PROFILE_D  # centreline height, 5 mm clear of the gate tops and the balk's top
 RUN_OUT = PROFILE_R + POCKET_R + 0.2  # mortise past each tenon end: the tenon's root fillet and the mortise's corners sit under the shoulder
 WALL_TENON = (FIELD_Z + 11.5, H - 11.5)  # 5 mm of wood left past the run-out and clearance, to the top and to the rabbet
 OUT = Path(__file__).parent / "out"
@@ -119,29 +119,30 @@ def side(y: float) -> Part:
 def build() -> dict[str, Part]:
     walls = [(g1 + g2) / 2 for (_, g1), (g2, _) in zip(gates(), gates()[1:])]  # tussenwanden on the post centres
     y0, y1, x1 = T - TENON, W - T + TENON, BACK_X + TENON  # across, and back to, the tenon ends
-    p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, T, y1 - y0, H),
+    p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, BOARD_T, y1 - y0, H),
          "bottom": panel(0, y0, 0, x1, y1 - y0, T),
-         "afzetbalk": panel(AFZET_X, 0, H - 3, AFZET_W, W, T),
-         "poortenbalk": fillet(panel(BAR_X, y0, FIELD_Z, T, y1 - y0, BAR_H).edges().filter_by(Axis.X).group_by(Axis.Z)[-1], 8),
-         **{f"tussenwand {i + 1}": panel(BAR_X + T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - T + TENON, T, H - FIELD_Z)
+         "afzetbalk": panel(AFZET_X, 0, H - AFZET_HOUSING, AFZET_W, W, T),
+         "poortenbalk": fillet(panel(BAR_X, y0, FIELD_Z, BOARD_T, y1 - y0, BAR_H).edges().filter_by(Axis.X).group_by(Axis.Z)[-1], 8),
+         **{f"tussenwand {i + 1}": panel(BAR_X + BOARD_T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - BOARD_T + TENON, T, H - FIELD_Z)
             for i, y in enumerate(walls)}}
     for s in ("side right", "side left"):
+        if AFZET_HOUSING:
+            p["afzetbalk"] = slot(p["afzetbalk"], *_overlap(p["afzetbalk"], p[s]), CLEARANCE / 2)
         for wall in ("poortenbalk", "end back"):
             lo, hi = _overlap(p[wall], p[s])
             p[s] = slot(p[s], (lo[X], lo[Y], 0), (hi[X], hi[Y], H), CLEARANCE / 2)
         tabs(p, "bottom", s, X, [(0, x1)], margin=0)
-        p["afzetbalk"] = slot(p["afzetbalk"], *_overlap(p["afzetbalk"], p[s]), CLEARANCE / 2)  # 3 mm housing, placed by hand
     tabs(p, "bottom", "end back", Y, [(y0, y1)], margin=0, run_out=POCKET_R + 0.2)
     for i in range(len(walls)):
         for host in ("poortenbalk", "end back"):
             tabs(p, f"tussenwand {i + 1}", host, Z, [WALL_TENON])
     for g0, g1 in gates():
-        p["poortenbalk"] -= panel(BAR_X - 1, g0, FIELD_Z - 1, T + 2, g1 - g0, GATE_H + 1)
+        p["poortenbalk"] -= panel(BAR_X - 1, g0, FIELD_Z - 1, BOARD_T + 2, g1 - g0, GATE_H + 1)
     plain, lines = p["poortenbalk"], []
     for (g0, g1), score in zip(reversed(gates()), SCORES):
         strokes = digits(str(score))
         width = max(w.bounding_box().max.X for w in strokes)
-        front = Plane(origin=(BAR_X, (g0 + g1) / 2, FIELD_Z + GATE_H + 5 + PROFILE_R), x_dir=(0, -1, 0), z_dir=(-1, 0, 0))  # as the player reads it
+        front = Plane(origin=(BAR_X, (g0 + g1) / 2, FIELD_Z + (GATE_H + BAR_H - DIGIT_H) / 2), x_dir=(0, -1, 0), z_dir=(-1, 0, 0))  # as the player reads it
         for w in strokes:
             w = Pos(-width / 2, 0) * w
             band = w.offset_2d(PROFILE_R, kind=Kind.ARC, side=Side.BOTH, closed=True)
@@ -154,12 +155,12 @@ def build() -> dict[str, Part]:
     return p
 
 
-GLYPHS = {  # centrelines, 20 tall, from the lower left; a 6 mm cut around each
-    "0": lambda: [Wire([Line((0, 5.5), (0, 14.5)), ThreePointArc((0, 14.5), (5.5, 20), (11, 14.5)), Line((11, 14.5), (11, 5.5)),
+GLYPHS = {  # centrelines, DIGIT_H tall, from the lower left; a 6 mm cut around each, 9 between strokes leaves 3 of wood
+    "0": lambda: [Wire([Line((0, 5.5), (0, 12.5)), ThreePointArc((0, 12.5), (5.5, 18), (11, 12.5)), Line((11, 12.5), (11, 5.5)),
                         ThreePointArc((11, 5.5), (5.5, 0), (0, 5.5))])],
-    "1": lambda: [Wire([Line((0, 0), (0, 20))])],
-    "2": lambda: [Wire([ThreePointArc((0, 14.5), (5.5, 20), (10, 11.35)), Line((10, 11.35), (0, 0)), Line((0, 0), (11, 0))])],
-    "5": lambda: [Wire([Line((10, 20), (0, 20)), Line((0, 20), (0, 11)), Line((0, 11), (4.5, 11)), ThreePointArc((4.5, 11), (10, 5.5), (4.5, 0)),
+    "1": lambda: [Wire([Line((0, 0), (0, 18))])],
+    "2": lambda: [Wire([ThreePointArc((0, 12.5), (5.5, 18), (9.71, 8.96)), ThreePointArc((9.71, 8.96), (6, 3), (0, 0)), Line((0, 0), (11, 0))])],
+    "5": lambda: [Wire([Line((10, 18), (0, 18)), Line((0, 18), (0, 9)), Line((0, 9), (4.5, 9)), ThreePointArc((4.5, 9), (9, 4.5), (4.5, 0)),
                         Line((4.5, 0), (0, 0))])],
 }
 
@@ -167,7 +168,7 @@ GLYPHS = {  # centrelines, 20 tall, from the lower left; a 6 mm cut around each
 def digits(text: str) -> list[Wire]:
     out, u = [], 0.0
     for ch in text:
-        ws = [Pos(u, 0) * w.scale(DIGIT_H / 20) for w in GLYPHS[ch]()]
+        ws = [Pos(u, 0) * w for w in GLYPHS[ch]()]
         out += ws
         u = max(w.bounding_box().max.X for w in ws) + DIGIT_GAP
     return out
