@@ -53,7 +53,8 @@ def mirror(s: Shape, w: float) -> Shape:
 
 
 def flatten(p: Part) -> dict:
-    """Outline and pockets per face, the longest side along x; a pocket region at depth d is everything removed from that face down to d."""
+    """Outline and pockets per face, the longest side along x; a pocket region at depth d is what is removed from that face
+    down to d and no deeper, so each pocket sits once, on its own depth."""
     label, lines = p.label, Compound(getattr(p, "engrave", []))
     p = getattr(p, "plain", p)
     size = tuple(p.bounding_box().size)
@@ -82,8 +83,9 @@ def flatten(p: Part) -> dict:
             region = cut(outline, acc)
             if area(region) > 1:
                 part[side].append((round(t - lo if side == "A" else hi, 1), region))
-        part[side] = [(d, mouths(r, outline)) for i, (d, r) in enumerate(part[side])  # a depth with no floor from this face is no pocket
-                      if i + 1 == len(part[side]) or abs(area(r) - area(part[side][i + 1][1])) > 1]
+        down = [(d, r) for i, (d, r) in enumerate(part[side])  # a depth with no floor from this face is no pocket
+                if i + 1 == len(part[side]) or abs(area(r) - area(part[side][i + 1][1])) > 1]
+        part[side] = [(d, mouths(cut(r, down[i + 1][1]) if i + 1 < len(down) else r, outline)) for i, (d, r) in enumerate(down)]
     if sum(area(r) for _, r in part["B"]) > sum(area(r) for _, r in part["A"]):  # the bigger pockets up, so a flip can't shift them
         part["A"], part["B"] = [(d, mirror(r, W)) for d, r in part["B"]], [(d, mirror(r, W)) for d, r in part["A"]]
         part["engrave"] = {"A": [mirror(w, W) for w in part["engrave"]["B"]], "B": [mirror(w, W) for w in part["engrave"]["A"]]}
@@ -221,7 +223,7 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
     """keukenkast preview, trimmed: parts white, pockets blue, cuts black, labels."""
     img = Image.new("RGB", (round(L * k), round(H * k)), "#ccc")
     draw, msp = ImageDraw.Draw(img), doc.modelspace()
-    xy = lambda e: [(v.x * k, (H - v.y) * k) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731
+    xy = lambda e: [(round(v.x * k), round((H - v.y) * k)) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731  whole pixels, or a straight edge 1e-6 off level steps halfway
     pockets = sorted({e.dxf.layer for e in msp if e.dxf.layer.startswith("POCKET_")})
     for layer in ["CUT_THROUGH", "OUTLINE", *pockets]:
         colour = {"CUT_THROUGH": "#f3e7cf", "OUTLINE": "#f3e7cf", "POCKET_2mm": "#4a7fd0", "POCKET_7mm": "#d0704a"}.get(layer, "#3aa36a")
