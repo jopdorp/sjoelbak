@@ -36,6 +36,18 @@ def draw(ax, part, axis, at, axes, colour="black", ls="-", lw=1.8):
         ax.plot(*zip(*line), color=colour, ls=ls, lw=lw)
 
 
+def solid(ax, part, axis, at, axes):
+    """The faces of part cut by axis = at, filled white so they hide what lies behind them; their outlines in clip."""
+    lo, size = [-100.0] * 3, [s.L + 200] * 3
+    lo[axis], size[axis] = at, 0.01
+    out = []
+    for f in (part & s.panel(*lo, *size)).faces():
+        if abs((f.normal_at().X, f.normal_at().Y, f.normal_at().Z)[axis]) > 0.99 and abs((f.center().X, f.center().Y, f.center().Z)[axis] - at) < 1e-3:
+            pts = [((v.X, v.Y, v.Z)[axes[0]], (v.X, v.Y, v.Z)[axes[1]]) for v in (f.outer_wire() @ (i / 400) for i in range(401))]
+            out += ax.fill(*zip(*pts), facecolor="white", edgecolor="black", lw=1.8, zorder=3)
+    return out
+
+
 def dim(ax, a, b, off, text, side=None):
     """A dimension between points a and b, its line off away from them; vertical when a and b differ in their second
     coordinate only."""
@@ -52,11 +64,13 @@ def dim(ax, a, b, off, text, side=None):
     ax.annotate("", ends[0], ends[1], arrowprops=dict(arrowstyle="<|-|>", lw=1.2, color="#c0392b", shrinkA=0, shrinkB=0,
                                                        mutation_scale=14))
     side = side or ("left" if vertical else "above")
-    if vertical:  # written level, so it reads on a phone
+    if side == "s":  # under a thin wall, clear of its lines
+        mid = (mid[0], min(y0, y1) - 3)
+    elif vertical:  # written level, so it reads on a phone
         side = {"left": "w", "right": "e"}[side]
     elif side in ("w", "e"):  # past the end, for a dimension too short to write over
         mid = ends[0] if side == "w" else ends[1]
-    ha, va, rot = {"w": ("right", "center", 0), "e": ("left", "center", 0), "left": ("right", "center", 90), "right": ("left", "center", 90), "above": ("center", "bottom", 0),
+    ha, va, rot = {"w": ("right", "center", 0), "e": ("left", "center", 0), "s": ("left", "top", 0), "left": ("right", "center", 90), "right": ("left", "center", 90), "above": ("center", "bottom", 0),
                    "below": ("center", "top", 0)}[side]
     ax.text(*mid, f" {text} ", ha=ha, va=va, rotation=rot, color="#c0392b", fontsize=FS,
             bbox=dict(fc="white", ec="none", pad=0.5, alpha=0.85))
@@ -80,11 +94,11 @@ def write(p: dict | None = None) -> None:
     lip = top("side right", 50, 6)
     curve = [e.bounding_box() for e in p["side right"].edges() if e.geom_type == GeomType.BSPLINE]
     s0, s1 = min(c.min.X for c in curve), max(c.max.X for c in curve)
-    xp = pb.min.X + s.BOARD_T / 2
+    xp = pb.min.X + s.T / 2
     segs = runs(p["poortenbalk"], Y, (xp, 0, field + 1))
     gaps = [(a[1], c[0]) for a, c in zip(segs, segs[1:])]
     gate_top = runs(p["poortenbalk"], Z, (xp, sum(gaps[0]) / 2, 0))[0][0]
-    slot = runs(p["end back"], Z, (eb.center().X, s.W / 2, 0))
+    slot = runs(p["end back"], Z, (eb.max.X - 2, s.W / 2, 0))
     groove = (runs(p["tussenwand 1"], Y, (1800, 0, slot[0][1] + 2))[0][1], runs(p["tussenwand 3"], Y, (1800, 0, slot[0][1] + 2))[-1][0])
 
     # top view
@@ -108,16 +122,16 @@ def write(p: dict | None = None) -> None:
     whole.set_ylim(-170, s.W + 90)
     whole.set_title("Bovenaanzicht (stippel: deksel)", fontsize=FS + 4)
     dim(back, (pb.max.X, tw[1].max.Y), (eb.min.X, tw[1].max.Y), 18, f"vak {lab(eb.min.X - pb.max.X)}")
-    dim(back, (pb.min.X, sr.min.Y), (pb.max.X, sr.min.Y), -25, f"{lab(pb.size.X)}")
-    dim(back, (eb.min.X, sr.min.Y), (eb.max.X, sr.min.Y), -60, f"{lab(eb.size.X)}")
-    dim(back, (s.L - 60, sr.min.Y), (s.L - 60, sr.max.Y), 0, f"{lab(sr.size.Y)}", "right")
-    dim(back, (1700, tw[0].min.Y), (1700, tw[0].max.Y), 0, f"{lab(tw[0].size.Y)}", "right")
+    dim(back, (pb.min.X, sr.min.Y), (pb.max.X, sr.min.Y), -25, f"poortenbalk {lab(pb.size.X, 'poortenbalk dikte')}", "e")
+    dim(back, (eb.min.X, sr.min.Y), (eb.max.X, sr.min.Y), -60, f"achterwand {lab(eb.size.X, 'achterwand dikte')}", "w")
+    dim(back, (s.L - 180, sr.min.Y), (s.L - 180, sr.max.Y), 0, f"zijwand {lab(sr.size.Y)}", "s")
+    dim(back, (1700, tw[0].min.Y), (1700, tw[0].max.Y), 0, f"tussenwand {lab(tw[0].size.Y)}", "s")
     back.set_xlim(pb.min.X - 60, s.L + 60)
     back.set_ylim(-90, s.W + 20)
     back.set_title("Achterkant: poortenbalk, vakken, achterwand", fontsize=FS + 2)
     dim(front, (af.min.X, sr.min.Y), (af.max.X, sr.min.Y), -30, f"afzetbalk {lab(af.size.X)}")
     dim(front, (s0, sl.max.Y), (s1, sl.max.Y), 30, f"S-bocht {lab(s1 - s0)}")
-    dim(front, (40, sr.min.Y), (40, sr.max.Y), 0, f"{lab(sr.size.Y)}", "right")
+    dim(front, (40, sr.min.Y), (40, sr.max.Y), 0, f"zijwand {lab(sr.size.Y)}", "s")
     front.set_xlim(-20, af.max.X + 60)
     front.set_ylim(-90, s.W + 90)
     front.set_title("Ingang: S-bocht en afzetbalk", fontsize=FS + 2)
@@ -145,8 +159,8 @@ def write(p: dict | None = None) -> None:
     front.set_title("Zijaanzicht ingang (grijs: zijwand, zwart: doorsnede door vak 2)", fontsize=FS + 1)
     dim(back, (pb.min.X - 25, field), (pb.min.X - 25, pb.max.Z), 0, f"poortenbalk {lab(pb.max.Z - field)} boven veld", "left")
     dim(back, (pb.max.X + 25, sr.max.Z), (pb.max.X + 25, pb.max.Z), 0, f"{lab(pb.max.Z - sr.max.Z)} boven zijwand", "right")
-    dim(back, (pb.min.X, pb.max.Z), (pb.max.X, pb.max.Z), 12, lab(pb.size.X))
-    dim(back, (eb.min.X, eb.max.Z), (eb.max.X, eb.max.Z), 12, lab(eb.size.X))
+    dim(back, (pb.min.X, pb.max.Z), (pb.max.X, pb.max.Z), 12, lab(pb.size.X, "poortenbalk dikte"))
+    dim(back, (eb.min.X, eb.max.Z), (eb.max.X, eb.max.Z), 12, lab(eb.size.X, "achterwand dikte"))
     dim(back, (s.L + 25, 0), (s.L + 25, eb.max.Z), 0, f"achterwand {lab(eb.size.Z)}", "right")
     back.set_xlim(pb.min.X - 180, s.L + 160)
     back.set_ylim(-25, 110)
@@ -173,32 +187,38 @@ def write(p: dict | None = None) -> None:
 
     # front view of the poortenbalk, as the player sees it
     fig, ax = plt.subplots(figsize=(24, 9))
-    for k in ("side right", "side left", "bottom", "poortenbalk"):
-        draw(ax, p[k], X, pb.min.X + 3, (Y, Z))
+    draw(ax, p["poortenbalk"], X, pb.min.X + 3, (Y, Z))
+    for k in ("bottom", "side right", "side left"):
+        for patch in solid(ax, p[k], X, pb.min.X - 1, (Y, Z)):
+            for line in section(p["poortenbalk"], X, pb.min.X + 3, (Y, Z)):  # the housed ends, hidden behind the sides
+                ax.plot(*zip(*line), color="black", ls="--", lw=1.2, zorder=4, clip_path=patch)
     digits = [line for line in section(p["poortenbalk"], X, pb.min.X + 0.3, (Y, Z))
               if all(gate_top + 1 < z < pb.max.Z - 1 and gaps[0][0] < y < gaps[-1][1] for y, z in line)]
     d0, d1 = min(z for line in digits for _, z in line), max(z for line in digits for _, z in line)
     for line in digits:
         ax.plot(*zip(*line), color="#2471a3", lw=1.4)
     for i, (g0, g1) in enumerate(gaps):
-        dim(ax, (g0, field), (g1, field), -12, lab(g1 - g0), "below")
+        dim(ax, (g0, field), (g1, field), -field - 14, lab(g1 - g0), "below")
     for (_, a), (c, _) in zip(gaps, gaps[1:]):
         dim(ax, (a, gate_top), (c, gate_top), 8, lab(c - a))
-    dim(ax, (sr.max.Y, field), (gaps[0][0], field), -12, lab(gaps[0][0] - sr.max.Y), "below")
-    dim(ax, (gaps[-1][1], field), (sl.min.Y, field), -12, lab(sl.min.Y - gaps[-1][1]), "below")
+    dim(ax, (sr.max.Y, field), (gaps[0][0], field), -field - 40, f"{lab(gaps[0][0] - sr.max.Y)} vanaf zijwand", "below")
+    dim(ax, (gaps[-1][1], field), (sl.min.Y, field), -field - 40, f"{lab(sl.min.Y - gaps[-1][1])} vanaf zijwand", "below")
+    dim(ax, (sr.min.Y, 0), (sr.max.Y, 0), -66, f"zijwand {lab(sr.size.Y)}", "below")
+    dim(ax, (sl.min.Y, 0), (sl.max.Y, 0), -66, f"zijwand {lab(sl.size.Y)}", "below")
+    dim(ax, (sr.min.Y, 0), (sl.max.Y, 0), -92, f"buiten {lab(sl.max.Y - sr.min.Y)}", "below")
     dim(ax, (sr.max.Y, pb.max.Z), (sl.min.Y, pb.max.Z), 25, f"binnen {lab(sl.min.Y - sr.max.Y)}")
     dim(ax, (gaps[0][1] - 8, field), (gaps[0][1] - 8, gate_top), 0, lab(gate_top - field), "right")
     dim(ax, (sl.max.Y + 15, field), (sl.max.Y + 15, pb.max.Z), 0, f"{lab(pb.size.Z)} boven veld", "left")
     stroke = p["poortenbalk"].engrave[0] @ 0
     depth = runs(p["poortenbalk"], X, (0, stroke.Y, stroke.Z))[0][0] - pb.min.X
-    dim(ax, (gaps[0][0] - 6, d0), (gaps[0][0] - 6, d1), 0, f"cijfers {lab(d1 - d0)}, {lab(depth)} diep", "right")
+    dim(ax, (sr.min.Y - 15, d0), (sr.min.Y - 15, d1), 0, f"cijfers {lab(d1 - d0)}, {lab(depth)} diep", "right")
     radius = max(e.radius for e in p["poortenbalk"].edges() if e.geom_type == GeomType.CIRCLE and e.bounding_box().max.Z > pb.max.Z - 1e-3)
     ax.text(pb.min.Y + 4, pb.max.Z + 4, f"R{radius:g}", color="#c0392b", fontsize=FS, ha="right")
     ax.set_aspect("equal")
     ax.invert_xaxis()
     ax.axis("off")
-    ax.set_xlim(s.W + 60, -150)
-    ax.set_ylim(-35, pb.max.Z + 45)
+    ax.set_xlim(s.W + 110, -110)
+    ax.set_ylim(-125, pb.max.Z + 40)
     ax.set_title("Poortenbalk van voren, zoals de speler hem ziet", fontsize=FS + 4)
     fig.tight_layout()
     fig.savefig(OUT / "maten_poortjes.png", dpi=100)
@@ -229,9 +249,11 @@ def write(p: dict | None = None) -> None:
     cut.axis("off")
     cut.set_title(f"Doorsnede door de vakken van achteren, x = {x_cut}: {len(discs)} schijven, {per_vak[0]} per vak per laag",
                   fontsize=FS + 3)
-    draw(wall, p["end back"], X, eb.center().X, (Y, Z))
-    draw(wall, p["bottom"], X, eb.center().X, (Y, Z), "#999")
-    sy = runs(p["end back"], Y, (eb.center().X, 0, slot[0][1] + 2))
+    draw(wall, p["end back"], X, eb.max.X - 2, (Y, Z))
+    for k in ("side right", "side left"):  # their housings run out at the back, so the wall's ends show
+        draw(wall, p[k], X, eb.max.X - 2, (Y, Z))
+    draw(wall, p["bottom"], X, eb.center().X, (Y, Z), ls="--", lw=1.2)
+    sy = runs(p["end back"], Y, (eb.max.X - 2, 0, slot[0][1] + 2))
     dim(wall, (sy[0][1], slot[0][1]), (sy[0][1], slot[1][0]), -10, f"sleuf {lab(slot[1][0] - slot[0][1])}")
     dim(wall, (sy[1][0] + 10, field), (sy[1][0] + 10, slot[0][1]), 0, f"{lab(slot[0][1] - field)} boven veld", "right")
     dim(wall, (sy[1][0] + 10, slot[1][0]), (sy[1][0] + 10, eb.max.Z), 0, f"{lab(eb.max.Z - slot[1][0])} hout", "right")

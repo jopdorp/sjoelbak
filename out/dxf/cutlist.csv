@@ -1,41 +1,41 @@
 part,stock,thickness,length,width,sheet x,sheet y,turned,pockets,note
-bottom,12 mm sheet 620x2500,12.0,1992.0,398.0,7.0,7.0,,,
+bottom,12 mm sheet 620x2500,12.0,1994.0,398.0,7.0,7.0,,,
 side right,12 mm sheet 620x2500,12.0,2000.0,63.0,7.0,419.0,,6mm,
 side left,12 mm sheet 620x2500,12.0,2000.0,63.0,7.0,496.0,,6mm,
-tussenwand 1,12 mm sheet 620x2500,12.0,63.0,374.0,2013.0,7.0,yes,4mm,
-tussenwand 3,12 mm sheet 620x2500,12.0,374.0,63.0,2090.0,7.0,,4mm,
-afzetbalk,12 mm sheet 620x2500,12.0,410.0,55.0,2021.0,395.0,,6mm,
-tussenwand 2,12 mm sheet 620x2500,12.0,374.0,30.5,7.0,573.0,,,
-schijf 1,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,84.0,,,1 mm round-over by hand
-schijf 2,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,84.0,,,1 mm round-over by hand
-schijf 3,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,84.0,,,1 mm round-over by hand
-schijf 4,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,84.0,,,1 mm round-over by hand
-schijf 5,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,84.0,,,1 mm round-over by hand
-schijf 6,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,84.0,,,1 mm round-over by hand
-schijf 7,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,144.0,,,1 mm round-over by hand
-schijf 8,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,144.0,,,1 mm round-over by hand
-schijf 9,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,144.0,,,1 mm round-over by hand
-schijf 10,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,144.0,,,1 mm round-over by hand
-schijf 11,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,144.0,,,1 mm round-over by hand
-schijf 12,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,144.0,,,1 mm round-over by hand
-schijf 13,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,204.0,,,1 mm round-over by hand
-schijf 14,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,204.0,,,1 mm round-over by hand
-schijf 15,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,204.0,,,1 mm round-over by hand
-schijf 16,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,204.0,,,1 mm round-over by hand
-schijf 17,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,204.0,,,1 mm round-over by hand
-schijf 18,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,204.0,,,1 mm round-over by hand
-schijf 19,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,264.0,,,1 mm round-over by hand
-schijf 20,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,264.0,,,1 mm round-over by hand
-schijf 21,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,264.0,,,1 mm round-over by hand
-schijf 22,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,264.0,,,1 mm round-over by hand
-schijf 23,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,264.0,,,1 mm round-over by hand
-schijf 24,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,264.0,,,1 mm round-over by hand
-schijf 25,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,324.0,,,1 mm round-over by hand
-schijf 26,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,324.0,,,1 mm round-over by hand
-schijf 27,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,324.0,,,1 mm round-over by hand
-schijf 28,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,324.0,,,1 mm round-over by hand
-schijf 29,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,324.0,,,1 mm round-over by hand
-schijf 30,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,324.0,,,1 mm round-over by hand
-lid,"9 mm poplar offcut, sawn by hand to 183.7 x 376",9.0,376.0,183.7,0,0,,,CNC: finger hole only
-end back,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,7.0,,6mm 7mm,pockets from the face milled to 14.2; 
-poortenbalk,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,84.0,,7mm engrave 1mm B,"pockets from the face milled to 14.2; other face: poortenbalk_B.dxf as a loose part, register on OUTLINE"
+poortenbalk,12 mm sheet 620x2500,12.0,63.0,398.0,2015.0,7.0,yes,7mm engrave 1mm B,"other face: poortenbalk_B.dxf as a loose part, register on OUTLINE"
+end back,12 mm sheet 620x2500,12.0,398.0,63.0,2092.0,7.0,,6mm 7mm,
+tussenwand 1,12 mm sheet 620x2500,12.0,378.0,63.0,2092.0,84.0,,4mm,
+tussenwand 3,12 mm sheet 620x2500,12.0,378.0,63.0,2092.0,161.0,,4mm,
+afzetbalk,12 mm sheet 620x2500,12.0,410.0,55.0,2021.0,419.0,,6mm,
+tussenwand 2,12 mm sheet 620x2500,12.0,378.0,30.5,7.0,573.0,,,
+schijf 1,12 mm sheet 620x2500,12.0,52.0,52.0,2092.0,238.0,,,1 mm round-over by hand
+schijf 2,12 mm sheet 620x2500,12.0,52.0,52.0,2152.0,238.0,,,1 mm round-over by hand
+schijf 3,12 mm sheet 620x2500,12.0,52.0,52.0,2212.0,238.0,,,1 mm round-over by hand
+schijf 4,12 mm sheet 620x2500,12.0,52.0,52.0,2272.0,238.0,,,1 mm round-over by hand
+schijf 5,12 mm sheet 620x2500,12.0,52.0,52.0,2332.0,238.0,,,1 mm round-over by hand
+schijf 6,12 mm sheet 620x2500,12.0,52.0,52.0,2392.0,238.0,,,1 mm round-over by hand
+schijf 7,12 mm sheet 620x2500,12.0,52.0,52.0,2092.0,298.0,,,1 mm round-over by hand
+schijf 8,12 mm sheet 620x2500,12.0,52.0,52.0,2152.0,298.0,,,1 mm round-over by hand
+schijf 9,12 mm sheet 620x2500,12.0,52.0,52.0,2212.0,298.0,,,1 mm round-over by hand
+schijf 10,12 mm sheet 620x2500,12.0,52.0,52.0,2272.0,298.0,,,1 mm round-over by hand
+schijf 11,12 mm sheet 620x2500,12.0,52.0,52.0,2332.0,298.0,,,1 mm round-over by hand
+schijf 12,12 mm sheet 620x2500,12.0,52.0,52.0,2392.0,298.0,,,1 mm round-over by hand
+schijf 13,12 mm sheet 620x2500,12.0,52.0,52.0,2092.0,358.0,,,1 mm round-over by hand
+schijf 14,12 mm sheet 620x2500,12.0,52.0,52.0,2152.0,358.0,,,1 mm round-over by hand
+schijf 15,12 mm sheet 620x2500,12.0,52.0,52.0,2212.0,358.0,,,1 mm round-over by hand
+schijf 16,12 mm sheet 620x2500,12.0,52.0,52.0,2272.0,358.0,,,1 mm round-over by hand
+schijf 17,12 mm sheet 620x2500,12.0,52.0,52.0,2332.0,358.0,,,1 mm round-over by hand
+schijf 18,12 mm sheet 620x2500,12.0,52.0,52.0,2392.0,358.0,,,1 mm round-over by hand
+schijf 19,12 mm sheet 620x2500,12.0,52.0,52.0,2021.0,488.0,,,1 mm round-over by hand
+schijf 20,12 mm sheet 620x2500,12.0,52.0,52.0,2081.0,488.0,,,1 mm round-over by hand
+schijf 21,12 mm sheet 620x2500,12.0,52.0,52.0,2141.0,488.0,,,1 mm round-over by hand
+schijf 22,12 mm sheet 620x2500,12.0,52.0,52.0,2201.0,488.0,,,1 mm round-over by hand
+schijf 23,12 mm sheet 620x2500,12.0,52.0,52.0,2261.0,488.0,,,1 mm round-over by hand
+schijf 24,12 mm sheet 620x2500,12.0,52.0,52.0,2321.0,488.0,,,1 mm round-over by hand
+schijf 25,12 mm sheet 620x2500,12.0,52.0,52.0,2381.0,488.0,,,1 mm round-over by hand
+schijf 26,12 mm sheet 620x2500,12.0,52.0,52.0,2021.0,548.0,,,1 mm round-over by hand
+schijf 27,12 mm sheet 620x2500,12.0,52.0,52.0,2081.0,548.0,,,1 mm round-over by hand
+schijf 28,12 mm sheet 620x2500,12.0,52.0,52.0,2141.0,548.0,,,1 mm round-over by hand
+schijf 29,12 mm sheet 620x2500,12.0,52.0,52.0,2201.0,548.0,,,1 mm round-over by hand
+schijf 30,12 mm sheet 620x2500,12.0,52.0,52.0,2261.0,548.0,,,1 mm round-over by hand
+lid,"9 mm poplar offcut, sawn by hand to 183.7 x 378",9.0,378.0,183.7,0,0,,,CNC: finger hole only

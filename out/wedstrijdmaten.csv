@@ -8,10 +8,10 @@ voorkant afzetbalk vanaf ingang,430,430.0,1,ok,0,416.0,73.0,X
 zijwand hoogte,63,63.0,1,ok,1950.0,-6,0,Z
 zijwand dikte,12,12.0,1,ok,1950.0,0,69.0,Y
 achterwand hoogte,63,63.0,1,ok,2006.0,205.0,0,Z
-achterwand dikte,14,14.0,1,ok,1986.0,205.0,69.0,X
+achterwand dikte,14,12.0,1,AFWIJKING,1988.0,205.0,69.0,X
 poortenbalk hoogte,63,63.0,1,ok,1604.0,205.0,12.0,Z
-poortenbalk dikte,14,14.0,1,ok,1610.0,205.0,81.0,X
-tussenwand dikte,12,12.0,1,ok,1966.0,199.0,69.0,Y
+poortenbalk dikte,14,12.0,1,AFWIJKING,1610.0,205.0,81.0,X
+tussenwand dikte,12,12.0,1,ok,1968.0,199.0,69.0,Y
 poort 1 breedte,60,60.0,1,ok,1604.0,34.0,20.0,Y
 poort 2 breedte,60,60.0,1,ok,1604.0,128.0,20.0,Y
 poort 3 breedte,60,60.0,1,ok,1604.0,222.0,20.0,Y

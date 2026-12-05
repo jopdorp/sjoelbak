@@ -16,15 +16,14 @@ from pathlib import Path
 from build123d import (Align, Axis, Box, Compound, Cylinder, Face, GeomType, Kind, Line, Part, Plane, Pos, Side, Spline, ThreePointArc, Wire, export_step,
                        export_stl, extrude, fillet, offset)
 
-T = 12.0  # birch ply, every part but these two
-BOARD_T = 14.0  # back wall and poortenbalk, ANS: from a solid plank faced down on the CNC
+T = 12.0  # birch ply, every part but the lid
 L, W = 2000.0, 410.0  # outside, ANS fig. 1 and 2
 FIELD_Z = T  # top of the playing field; the bottom sits flush with the sides' lower edge
 H = FIELD_Z + 51  # ANS fig. 2: 63 for the side including the bottom, so 51 above the field
 LIP, S_LEN, TIP_R = FIELD_Z + 17, 220.0, 10.0  # the sides' height at the entrance, the S-curve down to it, its rounded tip
 GATE_W, GATE_H, POST, END_POST = 60.0, 17.0, 34.0, 22.0  # ANS fig. 2
 BAR_X = L - 390  # front face of the poortenbalk, ANS fig. 1
-BACK_X = L - BOARD_T  # inside face of the back wall
+BACK_X = L - T  # inside face of the back wall
 AFZET_X, AFZET_W, AFZET_HOUSING = L - 1570, 55.0, 6.0  # front edge, ANS fig. 1; width scaled off fig. 1; the sides sit this deep in its underside
 SCORES = (10, 15, 20, 5)  # left to right as the player sees them, ANS 2.3's 2-3-4-1 as points
 BAR_H = 63.0  # the poortenbalk above the field, so it stands 12 over the sides
@@ -127,13 +126,13 @@ def side(y: float) -> Part:
 def build() -> dict[str, Part]:
     walls = [(g1 + g2) / 2 for (_, g1), (g2, _) in zip(gates(), gates()[1:])]  # tussenwanden on the post centres
     y0, y1, x1 = T - TENON, W - T + TENON, BACK_X + TENON  # across, and back to, the tenon ends
-    p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, BOARD_T, y1 - y0, H),
+    p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, T, y1 - y0, H),
          "bottom": panel(0, y0, 0, x1, y1 - y0, T),
          "afzetbalk": panel(AFZET_X, 0, H - AFZET_HOUSING, AFZET_W, W, T),
-         "poortenbalk": fillet(panel(BAR_X, y0, FIELD_Z, BOARD_T, y1 - y0, BAR_H).edges().filter_by(Axis.X).group_by(Axis.Z)[-1], 8),
-         **{f"tussenwand {i + 1}": panel(BAR_X + BOARD_T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - BOARD_T + TENON, T,
+         "poortenbalk": fillet(panel(BAR_X, y0, FIELD_Z, T, y1 - y0, BAR_H).edges().filter_by(Axis.X).group_by(Axis.Z)[-1], 8),
+         **{f"tussenwand {i + 1}": panel(BAR_X + T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - T + TENON, T,
                                          (H if i != 1 else LID_Z - 0.5) - FIELD_Z) for i, y in enumerate(walls)}}
-    xa, ya, yb = BAR_X + BOARD_T, walls[0] + T / 2, walls[2] - T / 2  # the lid's vak: poortenbalk to back, between the outer walls
+    xa, ya, yb = BAR_X + T, walls[0] + T / 2, walls[2] - T / 2  # the lid's vak: poortenbalk to back, between the outer walls
     slope = Face(Wire.make_polygon([(xa, 0, H), (xa, 0, FIELD_Z + BAR_H), (BACK_X, 0, H)]))  # outer walls rise to the poortenbalk's top
     for i in (0, 2):
         p[f"tussenwand {i + 1}"] += Pos(0, walls[i] - T / 2, 0) * extrude(slope, amount=T, dir=(0, 1, 0))
@@ -153,11 +152,11 @@ def build() -> dict[str, Part]:
         for host in ("poortenbalk", "end back"):
             tabs(p, f"tussenwand {i + 1}", host, Z, [WALL_TENON])
     ends = GROOVE + PROFILE_R + 0.2  # past the lid's corners, so the bit's radius stays clear of them
-    p["end back"] -= panel(BACK_X - 1, ya - ends, LID_Z, BOARD_T + 2, yb - ya + 2 * ends, LID_SLOT)
+    p["end back"] -= panel(BACK_X - 1, ya - ends, LID_Z, T + 2, yb - ya + 2 * ends, LID_SLOT)
     p["tussenwand 1"] -= panel(xa - TENON - 1, ya - GROOVE, LID_Z, x1 - xa + TENON + 2, GROOVE + 1, LID_SLOT)
     p["tussenwand 3"] -= panel(xa - TENON - 1, yb - 1, LID_Z, x1 - xa + TENON + 2, GROOVE + 1, LID_SLOT)
     for g0, g1 in gates():
-        p["poortenbalk"] -= panel(BAR_X - 1, g0, FIELD_Z - 1, BOARD_T + 2, g1 - g0, GATE_H + 1)
+        p["poortenbalk"] -= panel(BAR_X - 1, g0, FIELD_Z - 1, T + 2, g1 - g0, GATE_H + 1)
     plain, lines = p["poortenbalk"], []
     for (g0, g1), score in zip(reversed(gates()), SCORES):
         strokes = digits(str(score))
@@ -357,7 +356,7 @@ def wedstrijdmaten(p: dict) -> list[list]:
     goes in the FreeCAD file: rows of what, official, model, tolerance, status, gauge start x, y, z, axis."""
     b = {k: v.bounding_box() for k, v in p.items()}
     sr, sl, pb, eb, af = b["side right"], b["side left"], b["poortenbalk"], b["end back"], b["afzetbalk"]
-    x_pb, xp = pb.min.X, pb.min.X + BOARD_T / 2
+    x_pb, xp = pb.min.X, pb.min.X + T / 2
     segs = runs(p["poortenbalk"], Y, (xp, 0, FIELD_Z + 1))
     gaps = [(a[1], c[0]) for a, c in zip(segs, segs[1:])]
     gate_h = runs(p["poortenbalk"], Z, (xp, sum(gaps[0]) / 2, 0))[0][0] - FIELD_Z
