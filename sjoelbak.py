@@ -34,7 +34,7 @@ CLEARANCE = 0.3  # per joint: a 6 mm tenon gets a 6.3 mm mortise, two passes of 
 PROFILE_D, POCKET_D = 6.0, 6.0  # bits: through cuts, pockets and digits (one bit, no tool change)
 PROFILE_R, POCKET_R = PROFILE_D / 2, POCKET_D / 2
 RUN_OUT = PROFILE_R + POCKET_R + 0.2  # mortise past each tenon end: the tenon's root fillet and the mortise's corners sit under the shoulder
-LID_T, GROOVE = 6.0, 4.0  # the lid over the middle vakken, from a leftover; it runs in grooves in the outer tussenwanden
+LID_T, GROOVE = 9.0, 4.0  # the lid over the middle vakken, from a leftover; it runs in grooves in the outer tussenwanden
 LID_SLOT = max(LID_T + 1, PROFILE_D + 0.2)  # slot in the back wall and grooves; a hair over the bit, so it is a pocket, not a plunge line
 LID_WOOD = 10.0  # wood above the slot in the back wall
 SCHIJF_D, SCHIJF_T, LAYERS = 52.0, 13.0, 2  # official schijven, stored zigzag in 2 layers under the lid
@@ -380,9 +380,9 @@ def wedstrijdmaten(p: dict) -> list[list]:
             ("afzetbalk breedte", 55, af.size.X, 1, (af.min.X, -6, af.max.Z), X),
             ("afzetbalk dikte", 5, af.size.Z, 1, (af.min.X - 6, W / 2, af.min.Z), Z),
             ("bodem dikte", 4, b["bottom"].size.Z, 1, (-6, W / 2, 0), Z),
-            ("schijf dikte, uit de 12 mm plaat", SCHIJF_T, T, 1, (-80, 20, 0), Z),
-            ("schijf diameter, alleen in dxf.py", SCHIJF_D, None, 1, (-80, 20, 0), Y),
-            ("controlelijn onder achterkant afzetbalk, x", "lijn", f"{af.max.X:g}, niet gefreesd", "", None, ""),
+            ("schijf dikte (uit de 12 mm plaat)", SCHIJF_T, T, 1, (-80, 20, 0), Z),
+            ("schijf diameter (alleen in dxf.py)", SCHIJF_D, None, 1, (-80, 20, 0), Y),
+            ("controlelijn onder achterkant afzetbalk x", "lijn", f"{af.max.X:g} niet gefreesd", "", None, ""),
             ("cijfers op de poortjes", "2-3-4-1", "-".join(map(str, SCORES)), "", None, "")]
     return [[what, off, round(m, 1) if isinstance(m, float) else m, tol,
              "niet in 3D" if m is None else "ok" if isinstance(m, float) and abs(m - off) <= tol + 1e-6 else "AFWIJKING", *(at or ("", "", "")), "XYZ"[ax] if at else ""]

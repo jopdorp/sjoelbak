@@ -26,7 +26,7 @@ afzetbalk lengte,410,410.0,1,ok,491.0,0,69.0,Y
 afzetbalk breedte,55,55.0,1,ok,430.0,-6,69.0,X
 afzetbalk dikte,5,12.0,1,AFWIJKING,424.0,205.0,57.0,Z
 bodem dikte,4,12.0,1,AFWIJKING,-6,205.0,0,Z
-"schijf dikte, uit de 12 mm plaat",13.0,12.0,1,ok,-80,20,0,Z
-"schijf diameter, alleen in dxf.py",52.0,,1,niet in 3D,-80,20,0,Y
-"controlelijn onder achterkant afzetbalk, x",lijn,"485, niet gefreesd",,AFWIJKING,,,,
+schijf dikte (uit de 12 mm plaat),13.0,12.0,1,ok,-80,20,0,Z
+schijf diameter (alleen in dxf.py),52.0,,1,niet in 3D,-80,20,0,Y
+controlelijn onder achterkant afzetbalk x,lijn,485 niet gefreesd,,AFWIJKING,,,,
 cijfers op de poortjes,2-3-4-1,10-15-20-5,,AFWIJKING,,,,
