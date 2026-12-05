@@ -246,7 +246,7 @@ def write() -> None:
     for f in OUT.glob("*"):
         f.unlink()
     flat = [flatten(p) for p in sjoelbak.build().values()]
-    stocks = {t: [p for p in flat if p["t"] == t] for t in {p["t"] for p in flat} - {sjoelbak.T}}  # the plank and the lid's poplar
+    stocks = {t: [p for p in flat if p["t"] == t] for t in {p["t"] for p in flat} - {sjoelbak.T}}  # the plank and the lid's leftover
     flat = [p for p in flat if p["t"] == sjoelbak.T]
     for p in flat + sum(stocks.values(), []):
         for side in "AB" if p["B"] or p["engrave"]["B"] else "A":
@@ -283,10 +283,10 @@ def write() -> None:
             face = f"FACE_TO_{t + FACE_ALLOWANCE:g}mm"  # first job, from the spoilboard: every pocket depth counts from this face
             board.modelspace().add_lwpolyline([(0, 0), (bl, 0), (bl, bh), (0, bh)], close=True, dxfattribs={"layer": face})
             board.layers.add(face, color=8)
-        name = f"plank_{t:g}mm" if faced else f"poplar_{t:g}mm"
+        name = f"plank_{t:g}mm" if faced else f"lid_{t:g}mm"
         board.saveas(OUT / f"{name}.dxf")
         preview(board, bl, bh, 1.0).save(OUT / f"{name}.png")
-        sheets.append((f"{t:g} mm plank, faced area {bh:g}x{bl:g}" if faced else f"{t:g} mm poplar, at least {bh:g}x{bl:g}", on))
+        sheets.append((f"{t:g} mm plank, faced area {bh:g}x{bl:g}" if faced else f"{t:g} mm leftover, at least {bh:g}x{bl:g}", on))
     with open(OUT / "cutlist.csv", "w", newline="") as f:
         csv.writer(f).writerows([["part", "stock", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
                                  *[[p["label"], stock, p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),

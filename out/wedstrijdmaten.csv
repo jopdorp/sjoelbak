@@ -1,0 +1,32 @@
+what,official,model,tolerance,status,x,y,z,axis
+lengte,2000,2000.0,3,ok,0,-6,0,X
+buitenbreedte,410,410.0,1,ok,2006.0,0,63.0,Y
+binnenbreedte,386,386.0,1,ok,1000,12.0000001,69.0,Y
+voorkant poortenbalk tot achterkant,390,390.0,1,ok,1610.0,-6,63.0,X
+voorkant afzetbalk tot achterkant,1570,1570.0,2,ok,430.0,416.0,63.0,X
+voorkant afzetbalk vanaf ingang,430,430.0,1,ok,0,416.0,73.0,X
+zijwand hoogte,63,63.0,1,ok,1950.0,-6,0,Z
+zijwand dikte,12,12.0,1,ok,1950.0,0,69.0,Y
+achterwand hoogte,63,63.0,1,ok,2006.0,205.0,0,Z
+achterwand dikte,14,14.0,1,ok,1986.0,205.0,69.0,X
+poortenbalk hoogte,63,63.0,1,ok,1604.0,205.0,12.0,Z
+poortenbalk dikte,14,14.0,1,ok,1610.0,205.0,81.0,X
+tussenwand dikte,12,12.0,1,ok,1966.0,199.0,69.0,Y
+poort 1 breedte,60,60.0,1,ok,1604.0,34.0,20.0,Y
+poort 2 breedte,60,60.0,1,ok,1604.0,128.0,20.0,Y
+poort 3 breedte,60,60.0,1,ok,1604.0,222.0,20.0,Y
+poort 4 breedte,60,60.0,1,ok,1604.0,316.0,20.0,Y
+poort hoogte,17,17.0,1,ok,1604.0,64.0,12.0,Z
+eerste poort vanaf zijwand,22,22.0,1,ok,1604.0,12.0000001,15.0,Y
+laatste poort tot zijwand,22,22.0,1,ok,1604.0,376.0,15.0,Y
+tussen poort 1 en 2,34,34.0,1,ok,1604.0,94.0,15.0,Y
+tussen poort 2 en 3,34,34.0,1,ok,1604.0,188.0,15.0,Y
+tussen poort 3 en 4,34,34.0,1,ok,1604.0,282.0,15.0,Y
+afzetbalk lengte,410,410.0,1,ok,491.0,0,69.0,Y
+afzetbalk breedte,55,55.0,1,ok,430.0,-6,69.0,X
+afzetbalk dikte,5,12.0,1,AFWIJKING,424.0,205.0,57.0,Z
+bodem dikte,4,12.0,1,AFWIJKING,-6,205.0,0,Z
+"schijf dikte, uit de 12 mm plaat",13.0,12.0,1,ok,-80,20,0,Z
+"schijf diameter, alleen in dxf.py",52.0,,1,niet in 3D,-80,20,0,Y
+"controlelijn onder achterkant afzetbalk, x",lijn,"485, niet gefreesd",,AFWIJKING,,,,
+cijfers op de poortjes,2-3-4-1,10-15-20-5,,AFWIJKING,,,,

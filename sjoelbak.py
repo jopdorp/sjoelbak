@@ -9,6 +9,7 @@ blind mortises in the back wall and the poortenbalk's back. The bottom sits in a
 tenon's ends far enough to take both bits' corner radii under the shoulder.
 Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, out/dxf/, verification
 """
+import csv
 import json
 from pathlib import Path
 
@@ -33,10 +34,12 @@ CLEARANCE = 0.3  # per joint: a 6 mm tenon gets a 6.3 mm mortise, two passes of 
 PROFILE_D, POCKET_D = 6.0, 6.0  # bits: through cuts, pockets and digits (one bit, no tool change)
 PROFILE_R, POCKET_R = PROFILE_D / 2, POCKET_D / 2
 RUN_OUT = PROFILE_R + POCKET_R + 0.2  # mortise past each tenon end: the tenon's root fillet and the mortise's corners sit under the shoulder
-LID_T, GROOVE = 9.0, 4.0  # the lid over the middle vakken, from a poplar leftover; it runs in grooves in the outer tussenwanden
+LID_T, GROOVE = 6.0, 4.0  # the lid over the middle vakken, from a leftover; it runs in grooves in the outer tussenwanden
 LID_SLOT = max(LID_T + 1, PROFILE_D + 0.2)  # slot in the back wall and grooves; a hair over the bit, so it is a pocket, not a plunge line
-LID_Z = H - 8 - LID_SLOT  # the lid's underside, 8 mm of wood left above the slot
-LID_POCKET = max(0.0, FIELD_Z + 37 - LID_Z)  # under the lid, so 3 stacked schijven (36) keep 1 mm free
+LID_WOOD = 10.0  # wood above the slot in the back wall
+SCHIJF_D, SCHIJF_T, LAYERS = 52.0, 13.0, 2  # official schijven, stored zigzag in 2 layers under the lid
+LID_Z = H - LID_WOOD - LID_SLOT  # the lid's underside
+LID_POCKET = max(0.0, FIELD_Z + LAYERS * SCHIJF_T + 1 - LID_Z)  # under the lid, only when the layers don't fit
 LID_BAND, FINGER_D, FINGER_X = 20.0, 20.0, L - 40  # the lid's unpocketed rear band, and a hole to pull it out
 WALL_TENON = (FIELD_Z + 11.5, LID_Z - 11.5)  # 5 mm of wood left past the run-out and clearance, to the rabbet and to the slot
 OUT = Path(__file__).parent / "out"
@@ -311,6 +314,81 @@ def exploded(p: dict) -> dict[str, tuple[float, float, float]]:
     return off
 
 
+def runs(part: Part, axis: int, at) -> list[tuple[float, float]]:
+    """Where a thin probe along axis through at passes through wood."""
+    lo, size = [c - 0.25 for c in at], [0.5] * 3
+    lo[axis], size[axis] = -10, L + 20
+    return sorted(((b := s.bounding_box()).min.X, b.min.Y, b.min.Z)[axis:axis + 1] + (b.max.X, b.max.Y, b.max.Z)[axis:axis + 1]
+                  for s in (part & panel(*lo, *size)).solids())
+
+
+def storage(p: dict) -> tuple[dict[str, Part], list[int], float]:
+    """30 official schijven in the two middle vakken, zigzag between the walls, LAYERS high; the places per vak and
+    layer, and the height left above the top layer."""
+    b = [p[f"tussenwand {i}"].bounding_box() for i in (1, 2, 3)]
+    x0, x1 = p["poortenbalk"].bounding_box().max.X, p["end back"].bounding_box().min.X
+    r, per_vak, spots = SCHIJF_D / 2 + 0.1, [], []
+    for ya, yb in ((b[0].max.Y, b[1].min.Y), (b[1].max.Y, b[2].min.Y)):
+        dy = yb - ya - 2 * r
+        dx = ((2 * r) ** 2 - dy ** 2) ** 0.5
+        per_vak.append(n := int((x1 - x0 - 2 * r) / dx) + 1)
+        spots += [(x0 + r + i * dx, ya + r + dy * (i % 2), FIELD_Z + k * SCHIJF_T) for k in range(LAYERS) for i in range(n)]
+    discs = {f"schijf {i + 1}": Pos(*xyz) * Cylinder(SCHIJF_D / 2, SCHIJF_T, align=(Align.CENTER, Align.CENTER, Align.MIN))
+             for i, xyz in enumerate(spots[:30])}
+    return discs, per_vak, LID_Z + LID_POCKET - FIELD_Z - LAYERS * SCHIJF_T
+
+
+def mouths(p: dict) -> dict[str, float]:
+    """How far each tussenwand's end face, groove side, reaches past the mouth of its mortise; under 0 the mouth shows."""
+    out = {}
+    for host, hx, tx in (("poortenbalk", -0.5, 0.5), ("end back", 0.5, -0.5)):
+        face = p[host].bounding_box().max.X if host == "poortenbalk" else p[host].bounding_box().min.X
+        for k in [k for k in p if k.startswith("tussenwand")]:
+            b = p[k].bounding_box()
+            yc, y_side = b.center().Y, {"tussenwand 1": b.max.Y - 0.5, "tussenwand 3": b.min.Y + 0.5}.get(k, b.center().Y)
+            segs = runs(p[host], Z, (face + hx, yc, 0))
+            lo, hi = segs[0][1], segs[1][0]
+            out[f"{k} in {host}"] = max((min(lo - c0, c1 - hi) for c0, c1 in runs(p[k], Z, (face + tx, y_side, 0))), default=-1.0)
+    return out
+
+
+def wedstrijdmaten(p: dict) -> list[list]:
+    """The ANS and sportinfrastructuur.nl C0088 figures against the model, each with where a gauge of the official length
+    goes in the FreeCAD file: rows of what, official, model, tolerance, status, gauge start x, y, z, axis."""
+    b = {k: v.bounding_box() for k, v in p.items()}
+    sr, sl, pb, eb, af = b["side right"], b["side left"], b["poortenbalk"], b["end back"], b["afzetbalk"]
+    x_pb, xp = pb.min.X, pb.min.X + BOARD_T / 2
+    segs = runs(p["poortenbalk"], Y, (xp, 0, FIELD_Z + 1))
+    gaps = [(a[1], c[0]) for a, c in zip(segs, segs[1:])]
+    gate_h = runs(p["poortenbalk"], Z, (xp, sum(gaps[0]) / 2, 0))[0][0] - FIELD_Z
+    rows = [("lengte", 2000, sr.size.X, 3, (0, -6, 0), X), ("buitenbreedte", 410, sl.max.Y - sr.min.Y, 1, (L + 6, 0, H), Y),
+            ("binnenbreedte", 386, sl.min.Y - sr.max.Y, 1, (1000, sr.max.Y, H + 6), Y),
+            ("voorkant poortenbalk tot achterkant", 390, L - x_pb, 1, (x_pb, -6, H), X),
+            ("voorkant afzetbalk tot achterkant", 1570, L - af.min.X, 2, (af.min.X, W + 6, H), X),
+            ("voorkant afzetbalk vanaf ingang", 430, af.min.X, 1, (0, W + 6, H + 10), X),
+            ("zijwand hoogte", 63, sr.size.Z, 1, (L - 50, -6, 0), Z), ("zijwand dikte", 12, sr.size.Y, 1, (L - 50, 0, H + 6), Y),
+            ("achterwand hoogte", 63, eb.size.Z, 1, (L + 6, W / 2, 0), Z), ("achterwand dikte", 14, eb.size.X, 1, (eb.min.X, W / 2, H + 6), X),
+            ("poortenbalk hoogte", 63, pb.size.Z, 1, (x_pb - 6, W / 2, FIELD_Z), Z),
+            ("poortenbalk dikte", 14, pb.size.X, 1, (x_pb, W / 2, pb.max.Z + 6), X),
+            ("tussenwand dikte", 12, b["tussenwand 2"].size.Y, 1, (BACK_X - 20, b["tussenwand 2"].min.Y, H + 6), Y),
+            *[(f"poort {i + 1} breedte", 60, g1 - g0, 1, (x_pb - 6, g0, FIELD_Z + 8), Y) for i, (g0, g1) in enumerate(gaps)],
+            ("poort hoogte", 17, gate_h, 1, (x_pb - 6, sum(gaps[0]) / 2, FIELD_Z), Z),
+            ("eerste poort vanaf zijwand", 22, gaps[0][0] - sr.max.Y, 1, (x_pb - 6, sr.max.Y, FIELD_Z + 3), Y),
+            ("laatste poort tot zijwand", 22, sl.min.Y - gaps[-1][1], 1, (x_pb - 6, gaps[-1][1], FIELD_Z + 3), Y),
+            *[(f"tussen poort {i + 1} en {i + 2}", 34, c - a, 1, (x_pb - 6, a, FIELD_Z + 3), Y) for i, ((_, a), (c, _)) in enumerate(zip(gaps, gaps[1:]))],
+            ("afzetbalk lengte", 410, af.size.Y, 1, (af.max.X + 6, 0, af.max.Z), Y),
+            ("afzetbalk breedte", 55, af.size.X, 1, (af.min.X, -6, af.max.Z), X),
+            ("afzetbalk dikte", 5, af.size.Z, 1, (af.min.X - 6, W / 2, af.min.Z), Z),
+            ("bodem dikte", 4, b["bottom"].size.Z, 1, (-6, W / 2, 0), Z),
+            ("schijf dikte, uit de 12 mm plaat", SCHIJF_T, T, 1, (-80, 20, 0), Z),
+            ("schijf diameter, alleen in dxf.py", SCHIJF_D, None, 1, (-80, 20, 0), Y),
+            ("controlelijn onder achterkant afzetbalk, x", "lijn", f"{af.max.X:g}, niet gefreesd", "", None, ""),
+            ("cijfers op de poortjes", "2-3-4-1", "-".join(map(str, SCORES)), "", None, "")]
+    return [[what, off, round(m, 1) if isinstance(m, float) else m, tol,
+             "niet in 3D" if m is None else "ok" if isinstance(m, float) and abs(m - off) <= tol + 1e-6 else "AFWIJKING", *(at or ("", "", "")), "XYZ"[ax] if at else ""]
+            for what, off, m, tol, at, ax in rows]
+
+
 if __name__ == "__main__":
     p = build()
     (OUT / "stl").mkdir(parents=True, exist_ok=True)
@@ -318,6 +396,15 @@ if __name__ == "__main__":
     for k, part in p.items():
         export_stl(part, OUT / "stl" / f"{k}.stl")
     (OUT / "explode.json").write_text(json.dumps(exploded(p), indent=1))
+    maten = wedstrijdmaten(p)
+    with open(OUT / "wedstrijdmaten.csv", "w", newline="") as f:
+        csv.writer(f).writerows([["what", "official", "model", "tolerance", "status", "x", "y", "z", "axis"], *maten])
+    for row in maten:
+        print(*row[:5], sep=" | ")
+    discs, per_vak, free = storage(p)
+    print(f"stored {len(discs)} schijven, places per vak and layer {per_vak}, {free:g} free above them, collisions:",
+          collisions(p | discs, p | discs))
+    print("mortise mouths covered past their ends, mm:", {k: round(v, 2) for k, v in mouths(p).items()})
     print(f"lid slot {LID_SLOT:g}, pocket {LID_POCKET:g}, wood above the slot {H - LID_Z - LID_SLOT:g}")
     print("nominal collisions:", collisions(p, p))
     print("machined collisions:", collisions(p, {k: machined(getattr(v, "plain", v)) for k, v in p.items()}))
