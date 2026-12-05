@@ -1,10 +1,10 @@
 part,thickness,length,width,sheet x,sheet y,turned,pockets,note
 bottom,12.0,1994.0,398.0,7.0,7.0,,,
-side right,12.0,2000.0,69.0,7.0,419.0,,6mm 7mm 5mm B 6mm B,"flip for B, register on OUTLINE"
-side left,12.0,2000.0,69.0,7.0,502.0,,5mm 6mm 6mm B 7mm B,"flip for B, register on OUTLINE"
+side right,12.0,2000.0,69.0,7.0,419.0,,6mm 7mm 6mm B,"flip for B, register on OUTLINE"
+side left,12.0,2000.0,69.0,7.0,502.0,,6mm 7mm 6mm B,"flip for B, register on OUTLINE"
 afzetbalk,12.0,410.0,80.0,2021.0,7.0,,7mm,
-end back,12.0,398.0,63.0,2021.0,101.0,,6mm 7mm 5mm B 6mm B,"flip for B, register on OUTLINE"
-poortenbalk,12.0,51.0,398.0,2445.0,7.0,yes,2mm 7mm B,"flip for B, register on OUTLINE"
+end back,12.0,398.0,63.0,2021.0,101.0,,6mm 7mm 6mm B,"flip for B, register on OUTLINE"
+poortenbalk,12.0,51.0,398.0,2445.0,7.0,yes,7mm 2mm B,"flip for B, register on OUTLINE"
 tussenwand 1,12.0,378.0,51.0,2021.0,178.0,,,
 tussenwand 2,12.0,378.0,51.0,2021.0,243.0,,,
 tussenwand 3,12.0,378.0,51.0,2021.0,308.0,,,

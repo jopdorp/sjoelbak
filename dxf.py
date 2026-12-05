@@ -75,9 +75,11 @@ def flatten(p: Part) -> dict:
             acc = fuse(acc, s)
             region = cut(outline, acc)
             if area(region) > 1:
-                part[side].append((round(t - lo if side == "A" else hi, 1), mouths(region, outline)))
-    if part["B"] and not part["A"]:  # work only from below: turn the part over
-        part["A"], part["B"] = [(d, mirror(r, W)) for d, r in part["B"]], []
+                part[side].append((round(t - lo if side == "A" else hi, 1), region))
+        part[side] = [(d, mouths(r, outline)) for i, (d, r) in enumerate(part[side])  # a depth with no floor from this face is no pocket
+                      if i + 1 == len(part[side]) or abs(area(r) - area(part[side][i + 1][1])) > 1]
+    if sum(area(r) for _, r in part["B"]) > sum(area(r) for _, r in part["A"]):  # the bigger pockets up, so a flip can't shift them
+        part["A"], part["B"] = [(d, mirror(r, W)) for d, r in part["B"]], [(d, mirror(r, W)) for d, r in part["A"]]
         outline = mirror(outline, W)
     part["outline"] = outline
     return part
@@ -199,7 +201,7 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
     img = Image.new("RGB", (round(L * k), round(H * k)), "#ccc")
     draw, msp = ImageDraw.Draw(img), doc.modelspace()
     xy = lambda e: [(v.x * k, (H - v.y) * k) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731
-    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_6mm", "#3aa36a"), ("POCKET_7mm", "#d0704a")):
+    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("OUTLINE", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_6mm", "#3aa36a"), ("POCKET_7mm", "#d0704a")):
         mask = Image.new("1", img.size)
         for e in msp.query(f'LWPOLYLINE[layer=="{layer}"]'):
             loop = Image.new("1", img.size)
@@ -235,7 +237,9 @@ def write() -> None:
         for q, u, v in placed[i + 1:]:
             g = DISC_GAP if "disc" in p or "disc" in q else GAP
             assert x + p["L"] + g <= u + 1e-6 or u + q["L"] + g <= x + 1e-6 or y + p["W"] + g <= v + 1e-6 or v + q["W"] + g <= y + 1e-6, (p["label"], q["label"])
-    document(placed, H, "B").saveas(OUT / "sheet_620x2500_B.dxf")
+    back = document(placed, H, "B")
+    back.saveas(OUT / "sheet_620x2500_B.dxf")
+    preview(back, L, H, 1.0).save(OUT / "sheet_620x2500_B.png")
     doc = document(placed, H)
     doc.modelspace().add_lwpolyline([(0, 0), (L, 0), (L, H), (0, H)], close=True, dxfattribs={"layer": "SHEET"})
     doc.saveas(OUT / "sheet_620x2500.dxf")
