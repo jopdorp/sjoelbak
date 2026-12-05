@@ -1,6 +1,6 @@
 """CNC DXF export, after keukenkast dxf.py: each part flattened with its thinnest axis as the tool axis, one DXF per part
 and the whole set nested on the one 620 x 2500 sheet, layers CUT_THROUGH, POCKET_<depth>mm and LABELS, plus a PNG and
-SVG of the sheet and cutlist.csv. Plywood has no grain to keep, so parts may turn 90 degrees to nest.
+SVG of the sheet and cutlist.csv. Every part lies along the sheet, so its face grain runs along its length.
 Run: uv run python dxf.py"""
 import csv
 from math import copysign, tan
@@ -98,13 +98,13 @@ def turned(p: dict) -> dict:
             **{side: [(d, move(r)) for d, r in p[side]] for side in "AB"}, "engrave": {s: [move(w) for w in ws] for s, ws in p["engrave"].items()}}
 
 
-# MaxRects best-short-side fit, from keukenkast dxf.py, with each part also tried turned
+# MaxRects best-short-side fit, from keukenkast dxf.py
 def blank(L: float, H: float) -> list[tuple]:
     return [(EDGE_FENCE, EDGE_FENCE, L - EDGE_FENCE - EDGE_FREE + GAP, H - EDGE_FENCE - EDGE_FREE + GAP)]
 
 
 def best(p: dict, free: list[tuple]) -> tuple | None:
-    fits = [(min(fw - q["L"] - GAP, fh - q["W"] - GAP), fx, fy, q) for q in (p, p["_turned"])
+    fits = [(min(fw - q["L"] - GAP, fh - q["W"] - GAP), fx, fy, q) for q in (p,)
             for fx, fy, fw, fh in free if q["L"] + GAP <= fw and q["W"] + GAP <= fh]
     return min(fits, key=lambda f: f[:3], default=None)
 
@@ -147,8 +147,7 @@ def discs(free: list[tuple], L: float, H: float) -> list[tuple[float, float]]:
 
 def nest(parts: list[dict], L: float, H: float) -> tuple[list, list, list]:
     """The order, from 2000 shuffles and the largest-first one, that leaves the least area off the sheet, then holds the most schijven."""
-    for p in parts:
-        p["_turned"] = turned(p)
+    parts = [p if p["L"] >= p["W"] else turned(p) for p in parts]
     orders = [sorted(parts, key=lambda p: -p["L"] * p["W"])] + [Random(i).sample(parts, len(parts)) for i in range(2000)]
     placed, left, free = min((pack(o, L, H) for o in orders), key=lambda r: (sum(p["L"] * p["W"] for p in r[1]), len(r[1]), -len(discs(r[2], L, H))))
     return placed, left, discs(free, L, H)
@@ -209,8 +208,10 @@ def document(items: list[tuple[dict, float, float]], H: float, side: str = "A") 
             polylines(msp, at(region), f"POCKET_{d:g}mm")
         for w in p["engrave"][side]:
             msp.add_lwpolyline(chords(at(w)), dxfattribs={"layer": f"ENGRAVE_{sjoelbak.DIGIT_DEPTH:g}mm"})
-        ty = H - y - p["W"] / 2 - 4 if side == "B" else y + p["W"] / 2 - 4
-        msp.add_text(p["label"].removeprefix("schijf "), height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, ty))
+        label, h = p["label"].removeprefix("schijf "), min(12, p["W"] / 3)
+        busy = [(b.min.Y, b.max.Y) for _, region in p[side] if (b := region.bounding_box()).min.X < 20 + len(label) * h]
+        mid = next((f * p["W"] for f in (0.5, 0.25, 0.75) if all(f * p["W"] + h < lo or f * p["W"] - h > hi for lo, hi in busy)), p["W"] / 2)
+        msp.add_text(label, height=h, dxfattribs={"layer": "LABELS"}).set_placement((x + 20, H - y - mid - h / 2 if side == "B" else y + mid - h / 2))
     for i, layer in enumerate(sorted({e.dxf.layer for e in msp})):
         doc.layers.add(layer, color=i + 1)
     return doc
