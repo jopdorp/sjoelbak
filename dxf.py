@@ -9,7 +9,7 @@ from random import Random
 
 import ezdxf
 import ezdxf.path
-from build123d import Align, Compound, GeomType, Kind, Part, Plane, Pos, Rectangle, Rot, Shape, offset
+from build123d import Align, Circle, Compound, GeomType, Kind, Part, Plane, Pos, Rectangle, Rot, Shape, offset
 from ezdxf.addons.drawing import Frontend, RenderContext, layout, svg
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
@@ -17,6 +17,7 @@ import sjoelbak
 
 SHEET = (2500.0, 620.0)
 GAP = 14.0  # 6 mm bit on each side of a 2 mm web
+DISC, DISCS, DISC_GAP = 52.0, 30, 8.0  # schijven, ANS 2.5.4, from what is left; one 6 mm cut between two of them
 MOUTH = 3.1  # keukenkast: pockets that open out of the outline run this far past it
 EDGE_FENCE, EDGE_FREE = 7.0, 2.0  # keukenkast: clear of the bed's corner rabbet at x = 0 and y = 0, run off at the far edges
 OUT = Path(__file__).parent / "out" / "dxf"
@@ -78,14 +79,14 @@ def flatten(p: Part) -> dict:
     if part["B"] and not part["A"]:  # work only from below: turn the part over
         part["A"], part["B"] = [(d, mirror(r, W)) for d, r in part["B"]], []
         outline = mirror(outline, W)
-    assert not part["B"], f"{p.label} needs work from both faces"
     part["outline"] = outline
     return part
 
 
 def turned(p: dict) -> dict:
     move = lambda s: Pos(p["W"], 0) * (Rot(0, 0, 90) * s)  # noqa: E731
-    return {**p, "L": p["W"], "W": p["L"], "outline": move(p["outline"]), "A": [(d, move(r)) for d, r in p["A"]], "turned": True}
+    return {**p, "L": p["W"], "W": p["L"], "outline": move(p["outline"]), "turned": True,
+            **{side: [(d, move(r)) for d, r in p[side]] for side in "AB"}}
 
 
 # MaxRects best-short-side fit, from keukenkast dxf.py, with each part also tried turned
@@ -99,8 +100,8 @@ def best(p: dict, free: list[tuple]) -> tuple | None:
     return min(fits, key=lambda f: f[:3], default=None)
 
 
-def claim(free: list[tuple], x: float, y: float, p: dict) -> list[tuple]:
-    w, h, split = p["L"] + GAP, p["W"] + GAP, []
+def claim(free: list[tuple], x: float, y: float, p: dict, gap: float = GAP) -> list[tuple]:
+    w, h, split = p["L"] + gap, p["W"] + gap, []
     for r in free:
         fx, fy, fw, fh = r
         if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy:
@@ -121,15 +122,27 @@ def pack(parts: list[dict], L: float, H: float) -> tuple[list, list]:
             free = claim(free, x, y, q)
         else:
             left.append(p)
-    return placed, left
+    return placed, left, free
 
 
-def nest(parts: list[dict], L: float, H: float) -> tuple[list, list]:
-    """The order, from 2000 shuffles and the largest-first one, that leaves the least area off the sheet."""
+def discs(free: list[tuple], L: float, H: float) -> list[tuple[float, float]]:
+    """Schijven bottom-left into what the parts leave, at least DISC_GAP from each other and the parts."""
+    free = [(x, y, min(w, L - EDGE_FREE + DISC_GAP - x), min(h, H - EDGE_FREE + DISC_GAP - y)) for x, y, w, h in free]
+    disc, out = {"L": DISC, "W": DISC}, []
+    while len(out) < DISCS and (fits := [(fy, fx) for fx, fy, fw, fh in free if fw >= DISC + DISC_GAP and fh >= DISC + DISC_GAP]):
+        y, x = min(fits)
+        out.append((x, y))
+        free = claim(free, x, y, disc, DISC_GAP)
+    return out
+
+
+def nest(parts: list[dict], L: float, H: float) -> tuple[list, list, list]:
+    """The order, from 2000 shuffles and the largest-first one, that leaves the least area off the sheet, then holds the most schijven."""
     for p in parts:
         p["_turned"] = turned(p)
     orders = [sorted(parts, key=lambda p: -p["L"] * p["W"])] + [Random(i).sample(parts, len(parts)) for i in range(2000)]
-    return min((pack(o, L, H) for o in orders), key=lambda r: (sum(p["L"] * p["W"] for p in r[1]), len(r[1])))
+    placed, left, free = min((pack(o, L, H) for o in orders), key=lambda r: (sum(p["L"] * p["W"] for p in r[1]), len(r[1]), -len(discs(r[2], L, H))))
+    return placed, left, discs(free, L, H)
 
 
 def polylines(msp, shape: Shape, layer: str) -> None:
@@ -137,7 +150,7 @@ def polylines(msp, shape: Shape, layer: str) -> None:
     for face in shape.faces():
         for w in [face.outer_wire(), *face.inner_wires()]:
             segs = [[e.start_point(), e.end_point(), e] for e in w.order_edges()]
-            if len(segs) == 1:
+            if len(segs) == 1 and segs[0][2].geom_type == GeomType.CIRCLE:
                 c, r = segs[0][2].arc_center, segs[0][2].radius
                 msp.add_lwpolyline([(c.X - r, c.Y, 1), (c.X + r, c.Y, 1)], format="xyb", close=True, dxfattribs={"layer": layer})
                 continue
@@ -162,14 +175,20 @@ def polylines(msp, shape: Shape, layer: str) -> None:
             msp.add_lwpolyline(pts, format="xyb", close=True, dxfattribs={"layer": layer})
 
 
-def document(items: list[tuple[dict, float, float]]) -> ezdxf.document.Drawing:
+def document(items: list[tuple[dict, float, float]], H: float, side: str = "A") -> ezdxf.document.Drawing:
+    """Side B as keukenkast writes it: the sheet turned over its long edge, so it is mirrored across y, its outlines
+    on OUTLINE to register the flip by, only the parts with work on that face."""
     doc = ezdxf.new(units=ezdxf.units.MM)
     msp = doc.modelspace()
     for p, x, y in items:
-        polylines(msp, Pos(x, y) * p["outline"], "CUT_THROUGH")
-        for d, region in p["A"]:
-            polylines(msp, Pos(x, y) * region, f"POCKET_{d:g}mm")
-        msp.add_text(p["label"], height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, y + p["W"] / 2 - 4))
+        if side == "B" and not p["B"]:
+            continue
+        at = lambda s: mirror(Pos(x, y) * s, H) if side == "B" else Pos(x, y) * s  # noqa: E731
+        polylines(msp, at(p["outline"]), "CUT_THROUGH" if side == "A" else "OUTLINE")
+        for d, region in p[side]:
+            polylines(msp, at(region), f"POCKET_{d:g}mm")
+        ty = H - y - p["W"] / 2 - 4 if side == "B" else y + p["W"] / 2 - 4
+        msp.add_text(p["label"], height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, ty))
     for i, layer in enumerate(sorted({e.dxf.layer for e in msp})):
         doc.layers.add(layer, color=i + 1)
     return doc
@@ -180,7 +199,7 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
     img = Image.new("RGB", (round(L * k), round(H * k)), "#ccc")
     draw, msp = ImageDraw.Draw(img), doc.modelspace()
     xy = lambda e: [(v.x * k, (H - v.y) * k) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731
-    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0")):
+    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_7mm", "#d0704a")):
         mask = Image.new("1", img.size)
         for e in msp.query(f'LWPOLYLINE[layer=="{layer}"]'):
             loop = Image.new("1", img.size)
@@ -202,16 +221,22 @@ def write() -> None:
         f.unlink()
     flat = [flatten(p) for p in sjoelbak.build().values()]
     for p in flat:
-        document([(p, 0, 0)]).saveas(OUT / f"{p['label'].replace(' ', '_')}.dxf")
+        for side in "AB" if p["B"] else "A":
+            document([(p, 0, 0)], p["W"], side).saveas(OUT / f"{p['label'].replace(' ', '_')}{'_B' * (side == 'B')}.dxf")
     L, H = SHEET
-    placed, left = nest(flat, L, H)
+    placed, left, spots = nest(flat, L, H)
     assert not left, f"off the sheet: {[p['label'] for p in left]}"
+    circle = Pos(DISC / 2, DISC / 2) * Circle(DISC / 2)
+    placed += [({"label": f"schijf {i + 1}", "L": DISC, "W": DISC, "t": sjoelbak.T, "A": [], "B": [], "outline": circle, "disc": True}, x, y)
+               for i, (x, y) in enumerate(spots)]
     for p, x, y in placed:
         assert EDGE_FENCE - 1e-6 <= x and x + p["L"] <= L - EDGE_FREE + 1e-6 and EDGE_FENCE - 1e-6 <= y and y + p["W"] <= H - EDGE_FREE + 1e-6, p["label"]
     for i, (p, x, y) in enumerate(placed):  # bounding boxes GAP apart
         for q, u, v in placed[i + 1:]:
-            assert x + p["L"] + GAP <= u + 1e-6 or u + q["L"] + GAP <= x + 1e-6 or y + p["W"] + GAP <= v + 1e-6 or v + q["W"] + GAP <= y + 1e-6, (p["label"], q["label"])
-    doc = document(placed)
+            g = DISC_GAP if "disc" in p or "disc" in q else GAP
+            assert x + p["L"] + g <= u + 1e-6 or u + q["L"] + g <= x + 1e-6 or y + p["W"] + g <= v + 1e-6 or v + q["W"] + g <= y + 1e-6, (p["label"], q["label"])
+    document(placed, H, "B").saveas(OUT / "sheet_620x2500_B.dxf")
+    doc = document(placed, H)
     doc.modelspace().add_lwpolyline([(0, 0), (L, 0), (L, H), (0, H)], close=True, dxfattribs={"layer": "SHEET"})
     doc.saveas(OUT / "sheet_620x2500.dxf")
     preview(doc, L, H, 1.0).save(OUT / "sheet_620x2500.png")
@@ -220,10 +245,12 @@ def write() -> None:
     (OUT / "sheet_620x2500.svg").write_text(backend.get_string(layout.Page(L, H, layout.Units.mm)))
     used = sum(p["L"] * p["W"] for p, *_ in placed) / (L * H)
     with open(OUT / "cutlist.csv", "w", newline="") as f:
-        csv.writer(f).writerows([["part", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets"],
+        csv.writer(f).writerows([["part", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
                                  *[[p["label"], p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
-                                    "yes" if p.get("turned") else "", " ".join(f"{d:g}mm" for d, _ in p["A"])] for p, x, y in placed]])
-    print(f"{len(placed)} parts on one {L:g} x {H:g} sheet, {used:.0%} used")
+                                    "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]),
+                                    "1 mm round-over by hand" if "disc" in p else "flip for B, register on OUTLINE" if p["B"] else ""]
+                                   for p, x, y in placed]])
+    print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used")
 
 
 if __name__ == "__main__":

@@ -3,3 +3,4 @@ __pycache__/
 out/stl/
 out/textures/
 *.blend1
+*.FCBak
