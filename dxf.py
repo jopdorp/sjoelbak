@@ -43,7 +43,7 @@ def mouths(region: Shape, outline: Shape) -> Shape:
             try:
                 grown = fuse(grown, offset(f, MOUTH, kind=kind))
                 break
-            except (RuntimeError, AssertionError):
+            except (RuntimeError, AssertionError, ValueError):
                 continue
     return fuse(region, cut(grown, outline)) if grown else region
 
@@ -199,7 +199,7 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
     img = Image.new("RGB", (round(L * k), round(H * k)), "#ccc")
     draw, msp = ImageDraw.Draw(img), doc.modelspace()
     xy = lambda e: [(v.x * k, (H - v.y) * k) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731
-    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_7mm", "#d0704a")):
+    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_6mm", "#3aa36a"), ("POCKET_7mm", "#d0704a")):
         mask = Image.new("1", img.size)
         for e in msp.query(f'LWPOLYLINE[layer=="{layer}"]'):
             loop = Image.new("1", img.size)

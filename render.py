@@ -131,11 +131,13 @@ def area(name, loc, target, size, energy, kelvin):
     bpy.context.collection.objects.link(o)
 
 
-def shoot(name, eye, target, lens, res, fit=None):
+def shoot(name, eye, target, lens, res, fit=None, ortho=0.0):
     if ONLY and name not in ONLY:
         return
     cam = bpy.data.cameras.new(name)
     cam.lens, cam.clip_start = lens, 0.01
+    if ortho:
+        cam.type, cam.ortho_scale = "ORTHO", ortho
     o = bpy.data.objects.new(name, cam)
     o.location = eye
     o.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
@@ -194,6 +196,7 @@ def main():
     shoot("assembled", (-0.7, -1.6, 1.0), (1.0, 0.2, 0.0), 35, (2400, 1200), corners(parts))
     shoot("corner", (2.2, -0.28, 0.22), (1.985, 0.015, 0.045), 60, (1600, 1200))
     shoot("poortjes", (1.2, 0.205, 0.42), (1.61, 0.205, 0.055), 42, (1800, 1000))
+    shoot("side", (1.0, -3.0, 0.04), (1.0, 0.0, 0.04), 50, (3200, 360), ortho=2.06)
     for o in parts:
         o.location = Vector(json.loads((HERE / "out" / "explode.json").read_text()).get(o.name, (0, 0, 0))) / 1000
     bpy.context.view_layer.update()

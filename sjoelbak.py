@@ -1,12 +1,11 @@
 """Sjoelbak from one 620 x 2500 sheet of 12 mm birch plywood (CP/CP), to the ANS Spelreglement 2026.09 figures 1 and 2
 (https://sjoelsport.nl/wp-content/uploads/2026/09/Spelreglement-ANS-versie-2026.09.pdf).
 
-x runs from the open player's end to the back wall, y across from the player's right, z up from the floor. Box joints
-at the two back corners; the sides swoop down toward the entrance. Every other joint is a 6 mm tenon in a 7 mm blind
-mortise from the inside face, so the outside stays clean: bottom, ribs and poortenbalk into the sides, the flat afzetbalk
-into notches open at the side tops, bottom and tussenwanden into the back wall, the tussenwanden into the poortenbalk's back.
-Joint corners get T-bones (slot); where a tenon leaves the bottom the relief goes into the tenon, so the playing field is
-never cut.
+x runs from the open player's end to the back wall, y across from the player's right, z up from the floor. The sides swoop
+down toward the entrance. Every joint is a 6 mm tenon in a 7 mm blind mortise from the inside face, so the outside stays
+clean: back wall and poortenbalk into the sides, the sides up into the underside of the flat afzetbalk resting on them,
+the tussenwanden into the back wall and the poortenbalk's back. The bottom sits in a 6 mm rabbet open at the lower edge
+of the sides and back wall, so the playing field is never cut. Joint corners get T-bones (slot).
 Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, out/dxf/, verification
 """
 import json
@@ -17,15 +16,14 @@ from build123d import (Align, Box, Compound, Cylinder, Face, Kind, Line, Part, P
 
 T = 12.0  # birch ply, every part
 L, W = 2000.0, 410.0  # outside, ANS fig. 1 and 2
-RIB_H = 18.0
-FIELD_Z = RIB_H + T  # top of the playing field above the floor
+FIELD_Z = T  # top of the playing field; the bottom sits flush with the sides' lower edge
 H = FIELD_Z + 51  # ANS fig. 2: 63 for the side including the bottom, so 51 above the field
-LOW, SWOOP = FIELD_Z + 13, 900.0  # the sides' height at the entrance, and where they reach full height
+LOW, SWOOP, TIP_R = FIELD_Z + 10, 1400.0, 10.0  # the sides' height at the entrance, where they reach full height, the entrance corner
 GATE_W, GATE_H, POST, END_POST = 60.0, 17.0, 34.0, 22.0  # ANS fig. 2
 BAR_X = L - 390  # front face of the poortenbalk, ANS fig. 1
+BACK_X = L - 6 - T  # inside face of the back wall, set in so its mortises in the sides stay closed at the end
 AFZET_X, AFZET_W, AFZET_CLEAR = L - 1570, 55.0, 25.0  # front edge, ANS fig. 1; width scaled off fig. 1, clearance under it assumed
-SEAT = FIELD_Z + AFZET_CLEAR + T  # side height under the afzetbalk, flush with its top
-RIBS = 7
+SEAT = FIELD_Z + AFZET_CLEAR  # side height under the afzetbalk, which rests on it
 SCORES = (10, 15, 20, 5)  # left to right as the player sees them, ANS 2.3's 2-3-4-1 as points
 DIGIT, DIGIT_DEPTH = 28.0, 2.0
 TENON, MORTISE = 6.0, 7.0  # every mortise blind from the inside face, 1 mm left under the tenon
@@ -46,8 +44,8 @@ def _box(lo, hi) -> Part:
 
 
 def _overlap(a: Part, b: Part):
-    A, B = a.bounding_box(), b.bounding_box()
-    return [max(p, q) for p, q in zip(A.min, B.min)], [min(p, q) for p, q in zip(A.max, B.max)]
+    o = (a & b).bounding_box()
+    return list(o.min), list(o.max)
 
 
 def thin(p: Part) -> int:
@@ -76,10 +74,10 @@ def slot(p: Part, lo, hi, along: int, grow: float = 0.0) -> Part:
     return p - cut
 
 
-def tabs(parts: dict, tab: str, mate: str, k: int, spans: list[tuple[float, float]], slots: bool = True) -> None:
+def tabs(parts: dict, tab: str, mate: str, k: int, spans: list[tuple[float, float]], margin: float = MORTISE - TENON) -> None:
     """Tabs of `tab` along axis k over spans, into `mate`. The rest of their overlap is cut from `tab`, its bones
     reaching into the tabs along the joint, so nothing is taken from the tab part's body; the mortises in `mate` run
-    MORTISE deep, are grown by the clearance and boned along their longer side."""
+    margin past the tab, are grown by the clearance and boned along their longer side."""
     lo, hi = _overlap(parts[tab], parts[mate])
     m = thin(parts[mate])
     along = 3 - thin(parts[tab]) - m
@@ -87,12 +85,12 @@ def tabs(parts: dict, tab: str, mate: str, k: int, spans: list[tuple[float, floa
     for g0, g1 in zip(edges[::2], edges[1::2]):
         if g1 - g0 > 1e-6:
             parts[tab] = slot(parts[tab], *_span(lo, hi, k, g0, g1), along)
-    for s0, s1 in spans if slots else ():
+    for s0, s1 in spans:
         slo, shi = _span(lo, hi, k, s0, s1)
         if tuple(parts[tab].center())[m] < (lo[m] + hi[m]) / 2:
-            shi[m] += MORTISE - TENON
+            shi[m] += margin
         else:
-            slo[m] -= MORTISE - TENON
+            slo[m] -= margin
         inplane = [i for i in range(3) if i != m]
         long = max(inplane, key=lambda i: (round(shi[i] - slo[i], 3), i != Z))
         parts[mate] = slot(parts[mate], slo, shi, long, CLEARANCE / 2)
@@ -102,16 +100,6 @@ def _span(lo, hi, k, a, b):
     lo, hi = list(lo), list(hi)
     lo[k], hi[k] = a, b
     return lo, hi
-
-
-def box_joint(parts: dict, a: str, b: str, n: int = 5) -> None:
-    """Fingers over the height: a keeps the even ones, b the odd; each slot's bones reach along the fingers."""
-    lo, hi = _overlap(parts[a], parts[b])
-    step = (hi[Z] - lo[Z]) / n
-    for i in range(n):
-        name, mate = (b, a) if i % 2 == 0 else (a, b)
-        slo, shi = _span(lo, hi, Z, lo[Z] + i * step, lo[Z] + (i + 1) * step)
-        parts[name] = slot(parts[name], slo, shi, Z, CLEARANCE / 2)
 
 
 def gates() -> list[tuple[float, float]]:
@@ -124,39 +112,37 @@ def gates() -> list[tuple[float, float]]:
 
 
 def side(y: float) -> Part:
-    """Full height from SWOOP to the back, an S-curve down to the afzetbalk seat, flat under it, another down to LOW."""
+    """Full height from SWOOP to the back, then one falling curve to LOW at the entrance. It goes level with zero
+    curvature where the afzetbalk sits (a quintic smoothstep behind it, a cubic in front), so the seat is flat and the
+    curve has no kink anywhere."""
     a, b = AFZET_X + AFZET_W, AFZET_X
-    s = lambda p, q: Spline((p, 0, H if p == SWOOP else SEAT), (q, 0, SEAT if q == a else LOW), tangents=[(-1, 0, 0), (-1, 0, 0)])  # noqa: E731
-    edges = [Line((0, 0, 0), (L, 0, 0)), Line((L, 0, 0), (L, 0, H)), Line((L, 0, H), (SWOOP, 0, H)), s(SWOOP, a),
-             Line((a, 0, SEAT), (b, 0, SEAT)), s(b, 0), Line((0, 0, LOW), (0, 0, 0))]
-    return Pos(0, y, 0) * extrude(Face(Wire(edges)), amount=T, dir=(0, 1, 0))
+    ts = [i / 40 for i in range(41)]
+    rise = [(a + (SWOOP - a) * t, SEAT + (H - SEAT) * t ** 3 * (10 - 15 * t + 6 * t * t)) for t in ts]
+    fall = [(b * (1 - t), SEAT - (SEAT - LOW) * t ** 3) for t in ts]
+    pts = lambda q: [(x, 0, z) for x, z in q]  # noqa: E731
+    edges = [Line((0, 0, 0), (L, 0, 0)), Line((L, 0, 0), (L, 0, H)), Line((L, 0, H), (SWOOP, 0, H)),
+             Spline(pts(rise[::-1]), tangents=[(-1, 0, 0), (-1, 0, 0)]), Line((a, 0, SEAT), (b, 0, SEAT)),
+             Spline(pts(fall), tangents=[(-1, 0, 0), (-b, 0, -3 * (SEAT - LOW))]), Line((0, 0, LOW), (0, 0, 0))]
+    profile = Face(Wire(edges))
+    profile = profile.fillet_2d(TIP_R, [v for v in profile.vertices() if abs(v.X) + abs(v.Z - LOW) < 1e-6])
+    return Pos(0, y, 0) * extrude(profile, amount=T, dir=(0, 1, 0)) + panel(b, y, SEAT, AFZET_W, T, TENON)
 
 
 def build() -> dict[str, Part]:
-    pitch = (L - T - 2 * T) / RIBS
-    rib_x = [2 * T + i * pitch for i in range(RIBS)]  # the first one carries the open entrance
     walls = [(g1 + g2) / 2 for (_, g1), (g2, _) in zip(gates(), gates()[1:])]  # tussenwanden on the post centres
-    y0, y1, x1 = T - TENON, W - T + TENON, L - T + TENON  # across, and back to, the tenon ends
-    p = {"side right": side(0), "side left": side(W - T), "end back": panel(L - T, 0, 0, T, W, H),
-         "bottom": panel(0, y0, RIB_H, x1, y1 - y0, T),
-         **{f"rib {i + 1}": panel(x - T / 2, y0, 0, T, y1 - y0, RIB_H) for i, x in enumerate(rib_x)},
-         "afzetbalk": panel(AFZET_X, y0, SEAT - T, AFZET_W, y1 - y0, T),
+    y0, y1, x1 = T - TENON, W - T + TENON, BACK_X + TENON  # across, and back to, the tenon ends
+    p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, T, y1 - y0, H),
+         "bottom": panel(0, y0, 0, x1, y1 - y0, T),
+         "afzetbalk": panel(AFZET_X, 0, SEAT, AFZET_W, W, T),
          "poortenbalk": panel(BAR_X, y0, FIELD_Z, T, y1 - y0, H - FIELD_Z),
          **{f"tussenwand {i + 1}": panel(BAR_X + T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - T + TENON, T, H - FIELD_Z)
             for i, y in enumerate(walls)}}
-    notch = (AFZET_X + 10, AFZET_X + AFZET_W - 10)
     for s in ("side right", "side left"):
-        box_joint(p, s, "end back")
-        mids = [(a + b) / 2 for a, b in zip(rib_x, rib_x[1:] + [L - T])]  # between the ribs, so mortises don't stack
-        tabs(p, "bottom", s, X, [(c - 40, c + 40) for c in mids])
-        for i in range(RIBS):
-            tabs(p, f"rib {i + 1}", s, Z, [(4, RIB_H)])
-        tabs(p, "afzetbalk", s, X, [notch], slots=False)
-        lo, hi = _overlap(p["afzetbalk"], p[s])
-        lo, hi = [notch[0], lo[Y] - (lo[Y] < W / 2), SEAT - T], [notch[1], hi[Y] + (hi[Y] > W / 2), SEAT + 10]
-        p[s] = slot(p[s], lo, hi, X, CLEARANCE / 2)  # open to the top, so the afzetbalk drops in
+        tabs(p, "end back", s, Z, [(FIELD_Z, H - 6)])
+        tabs(p, "bottom", s, X, [(0, x1)], margin=0)
+        tabs(p, s, "afzetbalk", X, [(AFZET_X + 10, AFZET_X + AFZET_W - 10)])
         tabs(p, "poortenbalk", s, Z, [(FIELD_Z + 20, H - 12)])
-    tabs(p, "bottom", "end back", Y, [(W / 4 - 50, W / 4 + 50), (3 * W / 4 - 50, 3 * W / 4 + 50)])
+    tabs(p, "bottom", "end back", Y, [(y0, y1)], margin=0)
     for i in range(len(walls)):
         for host in ("poortenbalk", "end back"):
             tabs(p, f"tussenwand {i + 1}", host, Z, [(FIELD_Z + 6, H - 6)])
@@ -173,7 +159,7 @@ def build() -> dict[str, Part]:
 
 def field(p: dict) -> Part:
     """The playing field: the bottom from the entrance to the back wall, between the sides, full thickness."""
-    return panel(0, T, RIB_H, L - T, W - T * 2, T)
+    return panel(0, T, 0, BACK_X, W - T * 2, T)
 
 
 def _grow(f: Face, a: float, b: float) -> Face | None:
@@ -231,10 +217,9 @@ def collisions(p: dict, shapes: dict) -> list[tuple[str, str, float]]:
 
 
 def exploded(p: dict) -> dict[str, tuple[float, float, float]]:
-    """Offsets in mm for the exploded view: walls out along their thin axis, the insides up, ribs down."""
+    """Offsets in mm for the exploded view: walls out along their thin axis, the insides up."""
     off = {"side right": (0, -160, 0), "side left": (0, 160, 0), "end back": (160, 0, 0),
            "bottom": (0, 0, 0), "afzetbalk": (0, 0, 140), "poortenbalk": (0, 0, 140)}
-    off |= {k: (0, 0, -110) for k in p if k.startswith("rib")}
     off |= {k: (60, 0, 260) for k in p if k.startswith("tussenwand")}
     return off
 
