@@ -2,39 +2,40 @@ part,stock,thickness,length,width,sheet x,sheet y,turned,pockets,note
 bottom,12 mm sheet 620x2500,12.0,1992.0,398.0,7.0,7.0,,,
 side right,12 mm sheet 620x2500,12.0,2000.0,63.0,7.0,419.0,,6mm,
 side left,12 mm sheet 620x2500,12.0,2000.0,63.0,7.0,496.0,,6mm,
-afzetbalk,12 mm sheet 620x2500,12.0,410.0,55.0,2021.0,7.0,,6mm,
-tussenwand 1,12 mm sheet 620x2500,12.0,51.0,374.0,2445.0,7.0,yes,,
-tussenwand 2,12 mm sheet 620x2500,12.0,374.0,51.0,2021.0,76.0,,,
-tussenwand 3,12 mm sheet 620x2500,12.0,374.0,51.0,2021.0,141.0,,,
-schijf 1,12 mm sheet 620x2500,12.0,52.0,52.0,2013.0,206.0,,,1 mm round-over by hand
-schijf 2,12 mm sheet 620x2500,12.0,52.0,52.0,2073.0,206.0,,,1 mm round-over by hand
-schijf 3,12 mm sheet 620x2500,12.0,52.0,52.0,2133.0,206.0,,,1 mm round-over by hand
-schijf 4,12 mm sheet 620x2500,12.0,52.0,52.0,2193.0,206.0,,,1 mm round-over by hand
-schijf 5,12 mm sheet 620x2500,12.0,52.0,52.0,2253.0,206.0,,,1 mm round-over by hand
-schijf 6,12 mm sheet 620x2500,12.0,52.0,52.0,2313.0,206.0,,,1 mm round-over by hand
-schijf 7,12 mm sheet 620x2500,12.0,52.0,52.0,2373.0,206.0,,,1 mm round-over by hand
-schijf 8,12 mm sheet 620x2500,12.0,52.0,52.0,2013.0,266.0,,,1 mm round-over by hand
-schijf 9,12 mm sheet 620x2500,12.0,52.0,52.0,2073.0,266.0,,,1 mm round-over by hand
-schijf 10,12 mm sheet 620x2500,12.0,52.0,52.0,2133.0,266.0,,,1 mm round-over by hand
-schijf 11,12 mm sheet 620x2500,12.0,52.0,52.0,2193.0,266.0,,,1 mm round-over by hand
-schijf 12,12 mm sheet 620x2500,12.0,52.0,52.0,2253.0,266.0,,,1 mm round-over by hand
-schijf 13,12 mm sheet 620x2500,12.0,52.0,52.0,2313.0,266.0,,,1 mm round-over by hand
-schijf 14,12 mm sheet 620x2500,12.0,52.0,52.0,2373.0,266.0,,,1 mm round-over by hand
-schijf 15,12 mm sheet 620x2500,12.0,52.0,52.0,2013.0,326.0,,,1 mm round-over by hand
-schijf 16,12 mm sheet 620x2500,12.0,52.0,52.0,2073.0,326.0,,,1 mm round-over by hand
-schijf 17,12 mm sheet 620x2500,12.0,52.0,52.0,2133.0,326.0,,,1 mm round-over by hand
-schijf 18,12 mm sheet 620x2500,12.0,52.0,52.0,2193.0,326.0,,,1 mm round-over by hand
-schijf 19,12 mm sheet 620x2500,12.0,52.0,52.0,2253.0,326.0,,,1 mm round-over by hand
-schijf 20,12 mm sheet 620x2500,12.0,52.0,52.0,2313.0,326.0,,,1 mm round-over by hand
-schijf 21,12 mm sheet 620x2500,12.0,52.0,52.0,2373.0,326.0,,,1 mm round-over by hand
-schijf 22,12 mm sheet 620x2500,12.0,52.0,52.0,2021.0,386.0,,,1 mm round-over by hand
-schijf 23,12 mm sheet 620x2500,12.0,52.0,52.0,2081.0,386.0,,,1 mm round-over by hand
-schijf 24,12 mm sheet 620x2500,12.0,52.0,52.0,2141.0,386.0,,,1 mm round-over by hand
-schijf 25,12 mm sheet 620x2500,12.0,52.0,52.0,2201.0,386.0,,,1 mm round-over by hand
-schijf 26,12 mm sheet 620x2500,12.0,52.0,52.0,2261.0,386.0,,,1 mm round-over by hand
-schijf 27,12 mm sheet 620x2500,12.0,52.0,52.0,2321.0,386.0,,,1 mm round-over by hand
-schijf 28,12 mm sheet 620x2500,12.0,52.0,52.0,2381.0,386.0,,,1 mm round-over by hand
-schijf 29,12 mm sheet 620x2500,12.0,52.0,52.0,2441.0,395.0,,,1 mm round-over by hand
-schijf 30,12 mm sheet 620x2500,12.0,52.0,52.0,2021.0,446.0,,,1 mm round-over by hand
+tussenwand 1,12 mm sheet 620x2500,12.0,63.0,374.0,2013.0,7.0,yes,4mm,
+tussenwand 3,12 mm sheet 620x2500,12.0,374.0,63.0,2090.0,7.0,,4mm,
+afzetbalk,12 mm sheet 620x2500,12.0,410.0,55.0,2021.0,395.0,,6mm,
+tussenwand 2,12 mm sheet 620x2500,12.0,374.0,32.5,7.0,573.0,,,
+schijf 1,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,84.0,,,1 mm round-over by hand
+schijf 2,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,84.0,,,1 mm round-over by hand
+schijf 3,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,84.0,,,1 mm round-over by hand
+schijf 4,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,84.0,,,1 mm round-over by hand
+schijf 5,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,84.0,,,1 mm round-over by hand
+schijf 6,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,84.0,,,1 mm round-over by hand
+schijf 7,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,144.0,,,1 mm round-over by hand
+schijf 8,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,144.0,,,1 mm round-over by hand
+schijf 9,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,144.0,,,1 mm round-over by hand
+schijf 10,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,144.0,,,1 mm round-over by hand
+schijf 11,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,144.0,,,1 mm round-over by hand
+schijf 12,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,144.0,,,1 mm round-over by hand
+schijf 13,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,204.0,,,1 mm round-over by hand
+schijf 14,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,204.0,,,1 mm round-over by hand
+schijf 15,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,204.0,,,1 mm round-over by hand
+schijf 16,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,204.0,,,1 mm round-over by hand
+schijf 17,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,204.0,,,1 mm round-over by hand
+schijf 18,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,204.0,,,1 mm round-over by hand
+schijf 19,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,264.0,,,1 mm round-over by hand
+schijf 20,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,264.0,,,1 mm round-over by hand
+schijf 21,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,264.0,,,1 mm round-over by hand
+schijf 22,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,264.0,,,1 mm round-over by hand
+schijf 23,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,264.0,,,1 mm round-over by hand
+schijf 24,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,264.0,,,1 mm round-over by hand
+schijf 25,12 mm sheet 620x2500,12.0,52.0,52.0,2090.0,324.0,,,1 mm round-over by hand
+schijf 26,12 mm sheet 620x2500,12.0,52.0,52.0,2150.0,324.0,,,1 mm round-over by hand
+schijf 27,12 mm sheet 620x2500,12.0,52.0,52.0,2210.0,324.0,,,1 mm round-over by hand
+schijf 28,12 mm sheet 620x2500,12.0,52.0,52.0,2270.0,324.0,,,1 mm round-over by hand
+schijf 29,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,324.0,,,1 mm round-over by hand
+schijf 30,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,324.0,,,1 mm round-over by hand
+lid,"9 mm poplar, at least 192.7x385",9.0,376.0,183.7,7.0,7.0,,4mm,
 end back,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,7.0,,6mm 7mm,pockets from the face milled to 14.2; 
 poortenbalk,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,84.0,,7mm engrave 2mm B,"pockets from the face milled to 14.2; other face: poortenbalk_B.dxf as a loose part, register on OUTLINE"

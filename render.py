@@ -1,7 +1,7 @@
 """EEVEE renders and the .blend of the sjoelbak, with the keukenkast plywood materials (render/render.py there).
 
 Reads out/stl/<part>.stl and out/explode.json from sjoelbak.py; writes out/sjoelbak.blend (one object per part,
-assembled) and renders/{assembled,exploded,corner,poortjes}.png.
+assembled) and renders/{assembled,exploded,corner,poortjes,lid,...}.png.
 Run: blender -b -P render.py
 """
 import json
@@ -208,6 +208,11 @@ def main():
         o.location = pulled.get(o.name, (0, 0, 0))
     floor.location.z = -0.0005
     shoot("joint", (1.985, 0.105, 0.11), (2.07, 0.205, 0.035), 40, (1800, 1200))
+    for o in parts:
+        o.location = (0.18, 0, 0) if o.name == "lid" else (0, 0, 0)
+    shoot("lid", (2.55, -0.3, 0.4), (1.86, 0.2, 0.04), 40, (1800, 1200))
+    next(o for o in parts if o.name == "lid").hide_render = True
+    shoot("lid_out", (2.35, 0.205, 0.3), (1.8, 0.205, 0.03), 35, (1800, 1200))
 
 
 main()

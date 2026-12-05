@@ -246,9 +246,9 @@ def write() -> None:
     for f in OUT.glob("*"):
         f.unlink()
     flat = [flatten(p) for p in sjoelbak.build().values()]
-    boards = [p for p in flat if p["t"] != sjoelbak.T]  # the back wall and poortenbalk, from their own board
+    stocks = {t: [p for p in flat if p["t"] == t] for t in {p["t"] for p in flat} - {sjoelbak.T}}  # the plank and the lid's poplar
     flat = [p for p in flat if p["t"] == sjoelbak.T]
-    for p in flat + boards:
+    for p in flat + sum(stocks.values(), []):
         for side in "AB" if p["B"] or p["engrave"]["B"] else "A":
             document([(p, 0, 0)], p["W"], side).saveas(OUT / f"{p['label'].replace(' ', '_')}{'_B' * (side == 'B')}.dxf")
     L, H = SHEET
@@ -272,25 +272,30 @@ def write() -> None:
     Frontend(RenderContext(doc), backend).draw_layout(doc.modelspace())
     (OUT / "sheet_620x2500.svg").write_text(backend.get_string(layout.Page(L, H, layout.Units.mm)))
     used = sum(p["L"] * p["W"] for p, *_ in placed) / (L * H)
-    on_board = [(p, EDGE_FENCE, EDGE_FENCE + sum(q["W"] + GAP for q in boards[:i])) for i, p in enumerate(boards)]
-    bl, bh = (max(x + p["L"] for p, x, _ in on_board) + sjoelbak.PROFILE_D + 1, max(y + p["W"] for p, _, y in on_board) + sjoelbak.PROFILE_D + 1)
-    board = document(on_board, bh)
-    face = f"FACE_TO_{sjoelbak.BOARD_T + FACE_ALLOWANCE:g}mm"  # first job, from the spoilboard: every pocket depth counts from this face
-    board.modelspace().add_lwpolyline([(0, 0), (bl, 0), (bl, bh), (0, bh)], close=True, dxfattribs={"layer": face})
-    board.layers.add(face, color=8)
-    name = f"plank_{sjoelbak.BOARD_T:g}mm"
-    board.saveas(OUT / f"{name}.dxf")
-    preview(board, bl, bh, 1.0).save(OUT / f"{name}.png")
+    sheets = [(f"{sjoelbak.T:g} mm sheet {H:g}x{L:g}", placed)]
+    for t, parts in stocks.items():
+        faced = t == sjoelbak.BOARD_T
+        on = [(p, EDGE_FENCE, EDGE_FENCE + sum(q["W"] + GAP for q in parts[:i])) for i, p in enumerate(parts)]
+        edge = sjoelbak.PROFILE_D + 1 if faced else EDGE_FREE
+        bl, bh = max(x + p["L"] for p, x, _ in on) + edge, max(y + p["W"] for p, _, y in on) + edge
+        board = document(on, bh)
+        if faced:
+            face = f"FACE_TO_{t + FACE_ALLOWANCE:g}mm"  # first job, from the spoilboard: every pocket depth counts from this face
+            board.modelspace().add_lwpolyline([(0, 0), (bl, 0), (bl, bh), (0, bh)], close=True, dxfattribs={"layer": face})
+            board.layers.add(face, color=8)
+        name = f"plank_{t:g}mm" if faced else f"poplar_{t:g}mm"
+        board.saveas(OUT / f"{name}.dxf")
+        preview(board, bl, bh, 1.0).save(OUT / f"{name}.png")
+        sheets.append((f"{t:g} mm plank, faced area {bh:g}x{bl:g}" if faced else f"{t:g} mm poplar, at least {bh:g}x{bl:g}", on))
     with open(OUT / "cutlist.csv", "w", newline="") as f:
         csv.writer(f).writerows([["part", "stock", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
                                  *[[p["label"], stock, p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
                                     "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]
                                              + [f"engrave {sjoelbak.DIGIT_DEPTH:g}mm{' B' * (s == 'B')}" for s in "AB" if p["engrave"][s]]),
-                                    "1 mm round-over by hand" if "disc" in p else (f"pockets from the face milled to {sjoelbak.BOARD_T + FACE_ALLOWANCE:g}; " if p["t"] != sjoelbak.T else "") + (f"other face: {p['label'].replace(' ', '_')}_B.dxf as a loose part, register on OUTLINE" if p["B"] or p["engrave"]["B"] else "")]
-                                   for stock, items in ((f"{sjoelbak.T:g} mm sheet {H:g}x{L:g}", placed), (f"{sjoelbak.BOARD_T:g} mm plank, faced area {bh:g}x{bl:g}", on_board))
-                                   for p, x, y in items]])
-    print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used; "
-          f"{len(on_board)} parts on a {sjoelbak.BOARD_T:g} mm plank, faced area {bl:g} x {bh:g}")
+                                    "1 mm round-over by hand" if "disc" in p else (f"pockets from the face milled to {sjoelbak.BOARD_T + FACE_ALLOWANCE:g}; " if p["t"] == sjoelbak.BOARD_T else "") + (f"other face: {p['label'].replace(' ', '_')}_B.dxf as a loose part, register on OUTLINE" if p["B"] or p["engrave"]["B"] else "")]
+                                   for stock, items in sheets for p, x, y in items]])
+    print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used;",
+          "; ".join(f"{', '.join(p['label'] for p, *_ in on)} on {stock}" for stock, on in sheets[1:]))
 
 
 if __name__ == "__main__":

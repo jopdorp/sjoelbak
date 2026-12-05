@@ -12,7 +12,7 @@ Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json
 import json
 from pathlib import Path
 
-from build123d import (Align, Axis, Box, Compound, Face, GeomType, Kind, Line, Part, Plane, Pos, Side, Spline, ThreePointArc, Wire, export_step,
+from build123d import (Align, Axis, Box, Compound, Cylinder, Face, GeomType, Kind, Line, Part, Plane, Pos, Side, Spline, ThreePointArc, Wire, export_step,
                        export_stl, extrude, fillet, offset)
 
 T = 12.0  # birch ply, every part but these two
@@ -33,7 +33,12 @@ CLEARANCE = 0.3  # per joint: a 6 mm tenon gets a 6.3 mm mortise, two passes of 
 PROFILE_D, POCKET_D = 6.0, 6.0  # bits: through cuts, pockets and digits (one bit, no tool change)
 PROFILE_R, POCKET_R = PROFILE_D / 2, POCKET_D / 2
 RUN_OUT = PROFILE_R + POCKET_R + 0.2  # mortise past each tenon end: the tenon's root fillet and the mortise's corners sit under the shoulder
-WALL_TENON = (FIELD_Z + 11.5, H - 11.5)  # 5 mm of wood left past the run-out and clearance, to the top and to the rabbet
+LID_T, GROOVE = 9.0, 4.0  # the lid over the middle vakken, from a poplar leftover; it runs in grooves in the outer tussenwanden
+LID_SLOT = max(LID_T + 1, PROFILE_D + 0.2)  # slot in the back wall and grooves; a hair over the bit, so it is a pocket, not a plunge line
+LID_Z = H - 8 - LID_SLOT  # the lid's underside, 8 mm of wood left above the slot
+LID_POCKET = max(0.0, FIELD_Z + 37 - LID_Z)  # under the lid, so 3 stacked schijven (36) keep 1 mm free
+LID_BAND, FINGER_D, FINGER_X = 20.0, 20.0, L - 40  # the lid's unpocketed rear band, and a hole to pull it out
+WALL_TENON = (FIELD_Z + 11.5, LID_Z - 11.5)  # 5 mm of wood left past the run-out and clearance, to the rabbet and to the slot
 OUT = Path(__file__).parent / "out"
 X, Y, Z = 0, 1, 2
 
@@ -123,8 +128,16 @@ def build() -> dict[str, Part]:
          "bottom": panel(0, y0, 0, x1, y1 - y0, T),
          "afzetbalk": panel(AFZET_X, 0, H - AFZET_HOUSING, AFZET_W, W, T),
          "poortenbalk": fillet(panel(BAR_X, y0, FIELD_Z, BOARD_T, y1 - y0, BAR_H).edges().filter_by(Axis.X).group_by(Axis.Z)[-1], 8),
-         **{f"tussenwand {i + 1}": panel(BAR_X + BOARD_T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - BOARD_T + TENON, T, H - FIELD_Z)
-            for i, y in enumerate(walls)}}
+         **{f"tussenwand {i + 1}": panel(BAR_X + BOARD_T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - BOARD_T + TENON, T,
+                                         (H if i != 1 else LID_Z - 0.5) - FIELD_Z) for i, y in enumerate(walls)}}
+    xa, ya, yb = BAR_X + BOARD_T, walls[0] + T / 2, walls[2] - T / 2  # the lid's vak: poortenbalk to back, between the outer walls
+    slope = Face(Wire.make_polygon([(xa, 0, H), (xa, 0, FIELD_Z + BAR_H), (BACK_X, 0, H)]))  # outer walls rise to the poortenbalk's top
+    for i in (0, 2):
+        p[f"tussenwand {i + 1}"] += Pos(0, walls[i] - T / 2, 0) * extrude(slope, amount=T, dir=(0, 1, 0))
+    p["lid"] = panel(xa, ya - GROOVE + CLEARANCE / 2, LID_Z, L - xa, yb - ya + 2 * GROOVE - CLEARANCE, LID_T)
+    if LID_POCKET:
+        p["lid"] -= panel(xa - 1, ya, LID_Z - 1, L - LID_BAND - xa + 1, yb - ya, LID_POCKET + 1)
+    p["lid"] -= Pos(FINGER_X, (ya + yb) / 2, LID_Z - 1) * Cylinder(FINGER_D / 2, LID_T + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
     for s in ("side right", "side left"):
         if AFZET_HOUSING:
             p["afzetbalk"] = slot(p["afzetbalk"], *_overlap(p["afzetbalk"], p[s]), CLEARANCE / 2)
@@ -136,6 +149,10 @@ def build() -> dict[str, Part]:
     for i in range(len(walls)):
         for host in ("poortenbalk", "end back"):
             tabs(p, f"tussenwand {i + 1}", host, Z, [WALL_TENON])
+    ends = GROOVE + PROFILE_R + 0.2  # past the lid's corners, so the bit's radius stays clear of them
+    p["end back"] -= panel(BACK_X - 1, ya - ends, LID_Z, BOARD_T + 2, yb - ya + 2 * ends, LID_SLOT)
+    p["tussenwand 1"] -= panel(xa - TENON - 1, ya - GROOVE, LID_Z, x1 - xa + TENON + 2, GROOVE + 1, LID_SLOT)
+    p["tussenwand 3"] -= panel(xa - TENON - 1, yb - 1, LID_Z, x1 - xa + TENON + 2, GROOVE + 1, LID_SLOT)
     for g0, g1 in gates():
         p["poortenbalk"] -= panel(BAR_X - 1, g0, FIELD_Z - 1, BOARD_T + 2, g1 - g0, GATE_H + 1)
     plain, lines = p["poortenbalk"], []
@@ -289,7 +306,7 @@ def collisions(p: dict, shapes: dict) -> list[tuple[str, str, float]]:
 def exploded(p: dict) -> dict[str, tuple[float, float, float]]:
     """Offsets in mm for the exploded view: walls out along their thin axis, the insides up."""
     off = {"side right": (0, -160, 0), "side left": (0, 160, 0), "end back": (160, 0, 0),
-           "bottom": (0, 0, 0), "afzetbalk": (0, 0, 140), "poortenbalk": (0, 0, 140)}
+           "bottom": (0, 0, 0), "afzetbalk": (0, 0, 140), "poortenbalk": (0, 0, 140), "lid": (160, 0, 300)}
     off |= {k: (60, 0, 260) for k in p if k.startswith("tussenwand")}
     return off
 
@@ -301,6 +318,7 @@ if __name__ == "__main__":
     for k, part in p.items():
         export_stl(part, OUT / "stl" / f"{k}.stl")
     (OUT / "explode.json").write_text(json.dumps(exploded(p), indent=1))
+    print(f"lid slot {LID_SLOT:g}, pocket {LID_POCKET:g}, wood above the slot {H - LID_Z - LID_SLOT:g}")
     print("nominal collisions:", collisions(p, p))
     print("machined collisions:", collisions(p, {k: machined(getattr(v, "plain", v)) for k, v in p.items()}))
     print("thinnest material, mm:", {k: thinnest(v) for k, v in p.items()})
