@@ -38,4 +38,4 @@ schijf 29,12 mm sheet 620x2500,12.0,52.0,52.0,2330.0,324.0,,,1 mm round-over by 
 schijf 30,12 mm sheet 620x2500,12.0,52.0,52.0,2390.0,324.0,,,1 mm round-over by hand
 lid,"9 mm poplar offcut, sawn by hand to 183.7 x 376",9.0,376.0,183.7,0,0,,,CNC: finger hole only
 end back,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,7.0,,6mm 7mm,pockets from the face milled to 14.2; 
-poortenbalk,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,84.0,,7mm engrave 2mm B,"pockets from the face milled to 14.2; other face: poortenbalk_B.dxf as a loose part, register on OUTLINE"
+poortenbalk,"14 mm plank, faced area 154x412",14.0,398.0,63.0,7.0,84.0,,7mm engrave 1mm B,"pockets from the face milled to 14.2; other face: poortenbalk_B.dxf as a loose part, register on OUTLINE"

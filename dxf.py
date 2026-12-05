@@ -211,7 +211,7 @@ def document(items: list[tuple[dict, float, float]], H: float, side: str = "A") 
         for w in p["engrave"][side]:
             msp.add_lwpolyline(chords(at(w)), dxfattribs={"layer": f"ENGRAVE_{sjoelbak.DIGIT_DEPTH:g}mm"})
         ty = H - y - p["W"] / 2 - 4 if side == "B" else y + p["W"] / 2 - 4
-        msp.add_text(p["label"], height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, ty))
+        msp.add_text(p["label"].removeprefix("schijf "), height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, ty))
     for i, layer in enumerate(sorted({e.dxf.layer for e in msp})):
         doc.layers.add(layer, color=i + 1)
     return doc
@@ -222,7 +222,9 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
     img = Image.new("RGB", (round(L * k), round(H * k)), "#ccc")
     draw, msp = ImageDraw.Draw(img), doc.modelspace()
     xy = lambda e: [(v.x * k, (H - v.y) * k) for v in ezdxf.path.make_path(e).flattening(0.05)]  # noqa: E731
-    for layer, colour in (("CUT_THROUGH", "#f3e7cf"), ("OUTLINE", "#f3e7cf"), ("POCKET_2mm", "#4a7fd0"), ("POCKET_6mm", "#3aa36a"), ("POCKET_7mm", "#d0704a")):
+    pockets = sorted({e.dxf.layer for e in msp if e.dxf.layer.startswith("POCKET_")})
+    for layer in ["CUT_THROUGH", "OUTLINE", *pockets]:
+        colour = {"CUT_THROUGH": "#f3e7cf", "OUTLINE": "#f3e7cf", "POCKET_2mm": "#4a7fd0", "POCKET_7mm": "#d0704a"}.get(layer, "#3aa36a")
         mask = Image.new("1", img.size)
         for e in msp.query(f'LWPOLYLINE[layer=="{layer}"]'):
             loop = Image.new("1", img.size)
@@ -264,6 +266,9 @@ def write() -> None:
         for q, u, v in placed[i + 1:]:
             g = DISC_GAP if "disc" in p or "disc" in q else GAP
             assert x + p["L"] + g <= u + 1e-6 or u + q["L"] + g <= x + 1e-6 or y + p["W"] + g <= v + 1e-6 or v + q["W"] + g <= y + 1e-6, (p["label"], q["label"])
+    edge = min(min(x, y, L - x - p["L"], H - y - p["W"]) for p, x, y in placed)
+    apart = min(max(u - x - p["L"], x - u - q["L"], v - y - p["W"], y - v - q["W"]) for i, (p, x, y) in enumerate(placed) for q, u, v in placed[i + 1:])
+    print(f"bounding boxes at least {edge:g} from the sheet edge and {apart:g} apart")
     doc = document(placed, H)
     doc.modelspace().add_lwpolyline([(0, 0), (L, 0), (L, H), (0, H)], close=True, dxfattribs={"layer": "SHEET"})
     doc.saveas(OUT / "sheet_620x2500.dxf")

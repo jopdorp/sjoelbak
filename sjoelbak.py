@@ -7,7 +7,7 @@ poortenbalk, standing 12 above them, and the back wall drop into 6 mm housings i
 top, and the afzetbalk sits on their tops in housings in its underside. The tussenwanden go with 6 mm tenons into 7 mm
 blind mortises in the back wall and the poortenbalk's back. The bottom sits in a 6 mm rabbet open at the lower edge of the sides and back wall, so the playing field is never cut. No tenon is relieved: each mortise runs out past its
 tenon's ends far enough to take both bits' corner radii under the shoulder.
-Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, out/dxf/, verification
+Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, renders/maten_*.png, verification
 """
 import csv
 import json
@@ -28,7 +28,7 @@ BACK_X = L - BOARD_T  # inside face of the back wall
 AFZET_X, AFZET_W, AFZET_HOUSING = L - 1570, 55.0, 6.0  # front edge, ANS fig. 1; width scaled off fig. 1; the sides sit this deep in its underside
 SCORES = (10, 15, 20, 5)  # left to right as the player sees them, ANS 2.3's 2-3-4-1 as points
 BAR_H = 63.0  # the poortenbalk above the field, so it stands 12 over the sides
-DIGIT_H, DIGIT_GAP, DIGIT_DEPTH = 18.0, 9.0, 2.0  # stick digits on the 6 mm bit's centreline: 3 mm between strokes
+DIGIT_H, DIGIT_GAP, DIGIT_DEPTH = 18.0, 9.0, 1.0  # stick digits on the 6 mm bit's centreline: 3 mm between strokes
 TENON, MORTISE = 6.0, 7.0  # every mortise blind from the inside face, 1 mm left under the tenon
 CLEARANCE = 0.3  # per joint: a 6 mm tenon gets a 6.3 mm mortise, two passes of the 6 mm bit
 PROFILE_D, POCKET_D = 6.0, 6.0  # bits: through cuts, pockets and digits (one bit, no tool change)
@@ -411,3 +411,6 @@ if __name__ == "__main__":
     print("thinnest material, mm:", {k: thinnest(v) for k, v in p.items()})
     f = field(p)
     print("field cut away:", (f - p["bottom"]).volume, "mm3")
+    import maten
+
+    maten.write(p)

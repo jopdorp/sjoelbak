@@ -2,4 +2,10 @@
 name = "sjoelbak"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["build123d>=0.13", "ezdxf", "pillow", "pytest"]
+dependencies = [
+    "build123d>=0.13",
+    "ezdxf",
+    "matplotlib>=3.11.2",
+    "pillow",
+    "pytest",
+]
