@@ -261,9 +261,6 @@ def write() -> None:
         for q, u, v in placed[i + 1:]:
             g = DISC_GAP if "disc" in p or "disc" in q else GAP
             assert x + p["L"] + g <= u + 1e-6 or u + q["L"] + g <= x + 1e-6 or y + p["W"] + g <= v + 1e-6 or v + q["W"] + g <= y + 1e-6, (p["label"], q["label"])
-    back = document(placed, H, "B")
-    back.saveas(OUT / "sheet_620x2500_B.dxf")
-    preview(back, L, H, 1.0).save(OUT / "sheet_620x2500_B.png")
     doc = document(placed, H)
     doc.modelspace().add_lwpolyline([(0, 0), (L, 0), (L, H), (0, H)], close=True, dxfattribs={"layer": "SHEET"})
     doc.saveas(OUT / "sheet_620x2500.dxf")
@@ -277,7 +274,7 @@ def write() -> None:
                                  *[[p["label"], p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
                                     "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]
                                              + [f"engrave {sjoelbak.DIGIT_DEPTH:g}mm{' B' * (s == 'B')}" for s in "AB" if p["engrave"][s]]),
-                                    "1 mm round-over by hand" if "disc" in p else "flip for B, register on OUTLINE" if p["B"] or p["engrave"]["B"] else ""]
+                                    "1 mm round-over by hand" if "disc" in p else f"other face: {p['label'].replace(' ', '_')}_B.dxf as a loose part, register on OUTLINE" if p["B"] or p["engrave"]["B"] else ""]
                                    for p, x, y in placed]])
     print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used")
 
