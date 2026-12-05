@@ -203,6 +203,11 @@ def main():
     bpy.context.view_layer.update()
     floor.location.z = min(c[2] for c in corners(parts)) - 0.0005
     shoot("exploded", (-0.7, -1.6, 1.3), (1.0, 0.2, 0.0), 35, (2400, 1400), corners(parts))
+    pulled = {"end back": (0.12, 0, 0), "tussenwand 2": (0.04, 0, 0)}  # one tenon in front of its mortise in the back wall
+    for o in parts:
+        o.location = pulled.get(o.name, (0, 0, 0))
+    floor.location.z = -0.0005
+    shoot("joint", (1.985, 0.105, 0.11), (2.07, 0.205, 0.035), 40, (1800, 1200))
 
 
 main()

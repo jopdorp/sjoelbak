@@ -18,7 +18,7 @@ import sjoelbak
 SHEET = (2500.0, 620.0)
 GAP = 14.0  # 6 mm bit on each side of a 2 mm web
 DISC, DISCS, DISC_GAP = 52.0, 30, 8.0  # schijven, ANS 2.5.4, from what is left; one 6 mm cut between two of them
-MOUTH = 3.1  # keukenkast: pockets that open out of the outline run this far past it
+MOUTH = sjoelbak.POCKET_R + 0.1  # keukenkast: pockets that open out of the outline run this far past it
 EDGE_FENCE, EDGE_FREE = 7.0, 2.0  # keukenkast: clear of the bed's corner rabbet at x = 0 and y = 0, run off at the far edges
 OUT = Path(__file__).parent / "out" / "dxf"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -54,13 +54,19 @@ def mirror(s: Shape, w: float) -> Shape:
 
 def flatten(p: Part) -> dict:
     """Outline and pockets per face, the longest side along x; a pocket region at depth d is everything removed from that face down to d."""
+    label, lines = p.label, Compound(getattr(p, "engrave", []))
+    p = getattr(p, "plain", p)
     size = tuple(p.bounding_box().size)
-    q = [Rot(0, 90, 0), Rot(90, 0, 0), Rot()][size.index(min(size))] * p
+    turn = [Rot(0, 90, 0), Rot(90, 0, 0), Rot()][size.index(min(size))]
+    q = turn * p
     if q.bounding_box().size.Y > q.bounding_box().size.X:
+        turn = Rot(0, 0, 90) * turn
         q = Rot(0, 0, 90) * q
-    q = Pos(-q.bounding_box().min) * q
+    move = Pos(-q.bounding_box().min)
+    q, lines = move * q, move * (turn * lines)
     L, W, t = tuple(q.bounding_box().size)
-    part = {"label": p.label, "L": L, "W": W, "t": round(t, 1), "A": [], "B": []}
+    part = {"label": label, "L": L, "W": W, "t": round(t, 1), "A": [], "B": [],
+            "engrave": {side: [w for w in lines.wires() if (abs(w.center().Z - t) < 1e-3) == (side == "A")] for side in "AB"}}
     planes = [f for f in q.faces() if f.geom_type == GeomType.PLANE]
     zs = sorted({round(f.center().Z, 3) for f in planes if abs(f.normal_at().Z) > 0.999})
     big = Rectangle(L + 10, W + 10, align=Align.MIN).face().moved(Pos(-5, -5))
@@ -80,6 +86,7 @@ def flatten(p: Part) -> dict:
                       if i + 1 == len(part[side]) or abs(area(r) - area(part[side][i + 1][1])) > 1]
     if sum(area(r) for _, r in part["B"]) > sum(area(r) for _, r in part["A"]):  # the bigger pockets up, so a flip can't shift them
         part["A"], part["B"] = [(d, mirror(r, W)) for d, r in part["B"]], [(d, mirror(r, W)) for d, r in part["A"]]
+        part["engrave"] = {"A": [mirror(w, W) for w in part["engrave"]["B"]], "B": [mirror(w, W) for w in part["engrave"]["A"]]}
         outline = mirror(outline, W)
     part["outline"] = outline
     return part
@@ -88,7 +95,7 @@ def flatten(p: Part) -> dict:
 def turned(p: dict) -> dict:
     move = lambda s: Pos(p["W"], 0) * (Rot(0, 0, 90) * s)  # noqa: E731
     return {**p, "L": p["W"], "W": p["L"], "outline": move(p["outline"]), "turned": True,
-            **{side: [(d, move(r)) for d, r in p[side]] for side in "AB"}}
+            **{side: [(d, move(r)) for d, r in p[side]] for side in "AB"}, "engrave": {s: [move(w) for w in ws] for s, ws in p["engrave"].items()}}
 
 
 # MaxRects best-short-side fit, from keukenkast dxf.py, with each part also tried turned
@@ -168,7 +175,7 @@ def polylines(msp, shape: Shape, layer: str) -> None:
                 if e.geom_type == GeomType.CIRCLE:
                     m, c = e.position_at(0.5) - a, b - a
                     bulge = -copysign(tan(e.length / e.radius / 4), c.X * m.Y - c.Y * m.X)
-                elif e.geom_type != GeomType.LINE:  # the digits' splines, as 0.5 mm chords
+                elif e.geom_type != GeomType.LINE:  # the side's curves, as 0.5 mm chords
                     n = max(2, int(e.length / 0.5))
                     flip = (e.position_at(0) - a).length > 1e-3
                     pts += [(v.X, v.Y, 0.0) for v in (e.position_at(1 - i / n if flip else i / n) for i in range(n))]
@@ -177,18 +184,31 @@ def polylines(msp, shape: Shape, layer: str) -> None:
             msp.add_lwpolyline(pts, format="xyb", close=True, dxfattribs={"layer": layer})
 
 
+def chords(w) -> list[tuple[float, float]]:
+    """An open centreline as points: lines by their ends, arcs as 0.5 mm chords."""
+    pts = []
+    for e in w.order_edges():
+        a, b = e.start_point(), e.end_point()
+        flip = bool(pts) and (b - pts[-1]).length < (a - pts[-1]).length
+        n = 1 if e.geom_type == GeomType.LINE else max(2, int(e.length / 0.5))
+        pts += [e.position_at(1 - i / n if flip else i / n) for i in range(n + 1)][1 if pts else 0:]
+    return [(v.X, v.Y) for v in pts]
+
+
 def document(items: list[tuple[dict, float, float]], H: float, side: str = "A") -> ezdxf.document.Drawing:
     """Side B as keukenkast writes it: the sheet turned over its long edge, so it is mirrored across y, its outlines
     on OUTLINE to register the flip by, only the parts with work on that face."""
     doc = ezdxf.new(units=ezdxf.units.MM)
     msp = doc.modelspace()
     for p, x, y in items:
-        if side == "B" and not p["B"]:
+        if side == "B" and not (p["B"] or p["engrave"]["B"]):
             continue
         at = lambda s: mirror(Pos(x, y) * s, H) if side == "B" else Pos(x, y) * s  # noqa: E731
         polylines(msp, at(p["outline"]), "CUT_THROUGH" if side == "A" else "OUTLINE")
         for d, region in p[side]:
             polylines(msp, at(region), f"POCKET_{d:g}mm")
+        for w in p["engrave"][side]:
+            msp.add_lwpolyline(chords(at(w)), dxfattribs={"layer": f"ENGRAVE_{sjoelbak.DIGIT_DEPTH:g}mm"})
         ty = H - y - p["W"] / 2 - 4 if side == "B" else y + p["W"] / 2 - 4
         msp.add_text(p["label"], height=min(12, p["W"] / 3), dxfattribs={"layer": "LABELS"}).set_placement((x + 20, ty))
     for i, layer in enumerate(sorted({e.dxf.layer for e in msp})):
@@ -209,7 +229,10 @@ def preview(doc, L: float, H: float, k: float = 1.0) -> Image.Image:
             mask = ImageChops.logical_xor(mask, loop)
         img.paste(colour, mask=mask)
     for e in msp.query("LWPOLYLINE"):
-        draw.line([*xy(e), xy(e)[0]], fill="black", width=1)
+        if e.dxf.layer.startswith("ENGRAVE"):
+            draw.line(xy(e), fill="#4a7fd0", width=round(sjoelbak.PROFILE_D * k), joint="curve")
+        else:
+            draw.line([*xy(e), xy(e)[0]], fill="black", width=1)
     font = ImageFont.truetype(FONT, round(11 * k))
     for e in msp.query("TEXT"):
         x, y, _ = e.dxf.insert
@@ -223,13 +246,14 @@ def write() -> None:
         f.unlink()
     flat = [flatten(p) for p in sjoelbak.build().values()]
     for p in flat:
-        for side in "AB" if p["B"] else "A":
+        for side in "AB" if p["B"] or p["engrave"]["B"] else "A":
             document([(p, 0, 0)], p["W"], side).saveas(OUT / f"{p['label'].replace(' ', '_')}{'_B' * (side == 'B')}.dxf")
     L, H = SHEET
     placed, left, spots = nest(flat, L, H)
     assert not left, f"off the sheet: {[p['label'] for p in left]}"
     circle = Pos(DISC / 2, DISC / 2) * Circle(DISC / 2)
-    placed += [({"label": f"schijf {i + 1}", "L": DISC, "W": DISC, "t": sjoelbak.T, "A": [], "B": [], "outline": circle, "disc": True}, x, y)
+    placed += [({"label": f"schijf {i + 1}", "L": DISC, "W": DISC, "t": sjoelbak.T, "A": [], "B": [], "engrave": {"A": [], "B": []},
+                 "outline": circle, "disc": True}, x, y)
                for i, (x, y) in enumerate(spots)]
     for p, x, y in placed:
         assert EDGE_FENCE - 1e-6 <= x and x + p["L"] <= L - EDGE_FREE + 1e-6 and EDGE_FENCE - 1e-6 <= y and y + p["W"] <= H - EDGE_FREE + 1e-6, p["label"]
@@ -251,8 +275,9 @@ def write() -> None:
     with open(OUT / "cutlist.csv", "w", newline="") as f:
         csv.writer(f).writerows([["part", "thickness", "length", "width", "sheet x", "sheet y", "turned", "pockets", "note"],
                                  *[[p["label"], p["t"], round(p["L"], 1), round(p["W"], 1), round(x, 1), round(y, 1),
-                                    "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]),
-                                    "1 mm round-over by hand" if "disc" in p else "flip for B, register on OUTLINE" if p["B"] else ""]
+                                    "yes" if p.get("turned") else "", " ".join([f"{d:g}mm" for d, _ in p["A"]] + [f"{d:g}mm B" for d, _ in p["B"]]
+                                             + [f"engrave {sjoelbak.DIGIT_DEPTH:g}mm{' B' * (s == 'B')}" for s in "AB" if p["engrave"][s]]),
+                                    "1 mm round-over by hand" if "disc" in p else "flip for B, register on OUTLINE" if p["B"] or p["engrave"]["B"] else ""]
                                    for p, x, y in placed]])
     print(f"{len(placed) - len(spots)} parts and {len(spots)} of {DISCS} schijven on one {L:g} x {H:g} sheet, {used:.0%} used")
 
