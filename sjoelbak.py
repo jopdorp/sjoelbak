@@ -1,29 +1,29 @@
 """Sjoelbak from one 620 x 2500 sheet of 12 mm birch plywood (CP/CP), to the ANS Spelreglement 2026.09 figures 1 and 2
 (https://sjoelsport.nl/wp-content/uploads/2026/09/Spelreglement-ANS-versie-2026.09.pdf).
 
-x runs from the open player's end to the back wall, y across from the player's right, z up from the floor. The sides swoop
-down toward the entrance. Every joint is a 6 mm tenon in a 7 mm blind mortise from the inside face, so the outside stays
-clean: back wall and poortenbalk into the sides, the sides up into the underside of the flat afzetbalk resting on them,
-the tussenwanden into the back wall and the poortenbalk's back. The bottom sits in a 6 mm rabbet open at the lower edge
+x runs from the open player's end to the back wall, y across from the player's right, z up from the floor. The sides are
+full height up to the afzetbalk, which lies on them, and drop in an S-curve to a low lip at the entrance. Every joint is
+a 6 mm tenon in a 7 mm blind mortise, so the outside stays clean: back wall and poortenbalk into the sides, the
+tussenwanden into the back wall and the poortenbalk's back, and the sides up into the afzetbalk's underside. The last
+two halve their tenons (back wall, sides) so those mortises stay shut toward the end grain. The bottom sits in a 6 mm rabbet open at the lower edge
 of the sides and back wall, so the playing field is never cut. Joint corners get T-bones (slot).
 Run: uv run python sjoelbak.py  -> out/sjoelbak.step, out/stl/, out/explode.json, out/dxf/, verification
 """
 import json
 from pathlib import Path
 
-from build123d import (Align, Box, Compound, Cylinder, Face, Kind, Line, Part, Plane, Pos, Rot, Spline, Text, Wire, export_step,
+from build123d import (Align, Box, Compound, Cylinder, Face, GeomType, Kind, Line, Part, Plane, Pos, Rot, Spline, Text, Wire, export_step,
                        export_stl, extrude, offset)
 
 T = 12.0  # birch ply, every part
 L, W = 2000.0, 410.0  # outside, ANS fig. 1 and 2
 FIELD_Z = T  # top of the playing field; the bottom sits flush with the sides' lower edge
 H = FIELD_Z + 51  # ANS fig. 2: 63 for the side including the bottom, so 51 above the field
-LOW, SWOOP, TIP_R = FIELD_Z + 10, 1400.0, 10.0  # the sides' height at the entrance, where they reach full height, the entrance corner
+LIP, S_LEN, TIP_R = FIELD_Z + 20, 135.0, 10.0  # the sides' height at the entrance, the S-curve down to it, its rounded tip
 GATE_W, GATE_H, POST, END_POST = 60.0, 17.0, 34.0, 22.0  # ANS fig. 2
 BAR_X = L - 390  # front face of the poortenbalk, ANS fig. 1
-BACK_X = L - 6 - T  # inside face of the back wall, set in so its mortises in the sides stay closed at the end
-AFZET_X, AFZET_W, AFZET_CLEAR = L - 1570, 55.0, 25.0  # front edge, ANS fig. 1; width scaled off fig. 1, clearance under it assumed
-SEAT = FIELD_Z + AFZET_CLEAR  # side height under the afzetbalk, which rests on it
+BACK_X = L - T  # inside face of the back wall
+AFZET_X, AFZET_W = L - 1570, 80.0  # front edge, ANS fig. 1; wide enough to stack schijven on
 SCORES = (10, 15, 20, 5)  # left to right as the player sees them, ANS 2.3's 2-3-4-1 as points
 DIGIT, DIGIT_DEPTH = 28.0, 2.0
 TENON, MORTISE = 6.0, 7.0  # every mortise blind from the inside face, 1 mm left under the tenon
@@ -112,20 +112,17 @@ def gates() -> list[tuple[float, float]]:
 
 
 def side(y: float) -> Part:
-    """Full height from SWOOP to the back, then one falling curve to LOW at the entrance. It goes level with zero
-    curvature where the afzetbalk sits (a quintic smoothstep behind it, a cubic in front), so the seat is flat and the
-    curve has no kink anywhere."""
-    a, b = AFZET_X + AFZET_W, AFZET_X
+    """Full height from the back to the afzetbalk, then an S-curve (quintic smoothstep, level at both ends) down to the
+    lip, which runs to the entrance and ends rounded. The tenon for the afzetbalk stands on top."""
+    b = AFZET_X
     ts = [i / 40 for i in range(41)]
-    rise = [(a + (SWOOP - a) * t, SEAT + (H - SEAT) * t ** 3 * (10 - 15 * t + 6 * t * t)) for t in ts]
-    fall = [(b * (1 - t), SEAT - (SEAT - LOW) * t ** 3) for t in ts]
-    pts = lambda q: [(x, 0, z) for x, z in q]  # noqa: E731
-    edges = [Line((0, 0, 0), (L, 0, 0)), Line((L, 0, 0), (L, 0, H)), Line((L, 0, H), (SWOOP, 0, H)),
-             Spline(pts(rise[::-1]), tangents=[(-1, 0, 0), (-1, 0, 0)]), Line((a, 0, SEAT), (b, 0, SEAT)),
-             Spline(pts(fall), tangents=[(-1, 0, 0), (-b, 0, -3 * (SEAT - LOW))]), Line((0, 0, LOW), (0, 0, 0))]
+    s_curve = [(b - S_LEN * t, H - (H - LIP) * t ** 3 * (10 - 15 * t + 6 * t * t), 0) for t in ts]
+    edges = [Line((0, 0, 0), (L, 0, 0)), Line((L, 0, 0), (L, 0, H)), Line((L, 0, H), (b, 0, H)),
+             Spline([(x, 0, z) for x, z, _ in s_curve], tangents=[(-1, 0, 0), (-1, 0, 0)]),
+             Line((b - S_LEN, 0, LIP), (0, 0, LIP)), Line((0, 0, LIP), (0, 0, 0))]
     profile = Face(Wire(edges))
-    profile = profile.fillet_2d(TIP_R, [v for v in profile.vertices() if abs(v.X) + abs(v.Z - LOW) < 1e-6])
-    return Pos(0, y, 0) * extrude(profile, amount=T, dir=(0, 1, 0)) + panel(b, y, SEAT, AFZET_W, T, TENON)
+    profile = profile.fillet_2d(TIP_R, [v for v in profile.vertices() if abs(v.X) + abs(v.Z - LIP) < 1e-6])
+    return Pos(0, y, 0) * extrude(profile, amount=T, dir=(0, 1, 0)) + panel(b, y, H, AFZET_W, T, TENON)
 
 
 def build() -> dict[str, Part]:
@@ -133,13 +130,20 @@ def build() -> dict[str, Part]:
     y0, y1, x1 = T - TENON, W - T + TENON, BACK_X + TENON  # across, and back to, the tenon ends
     p = {"side right": side(0), "side left": side(W - T), "end back": panel(BACK_X, y0, 0, T, y1 - y0, H),
          "bottom": panel(0, y0, 0, x1, y1 - y0, T),
-         "afzetbalk": panel(AFZET_X, 0, SEAT, AFZET_W, W, T),
+         "afzetbalk": panel(AFZET_X, 0, H, AFZET_W, W, T),
          "poortenbalk": panel(BAR_X, y0, FIELD_Z, T, y1 - y0, H - FIELD_Z),
          **{f"tussenwand {i + 1}": panel(BAR_X + T - TENON, y - T / 2, FIELD_Z, x1 - BAR_X - T + TENON, T, H - FIELD_Z)
             for i, y in enumerate(walls)}}
     for s in ("side right", "side left"):
+        lo, hi = _overlap(p["end back"], p[s])
+        lo[X] += T - TENON  # the tenon on the inner half only, so the side's mortise stays shut toward its end
+        p["end back"] = slot(p["end back"], lo, hi, Z)
         tabs(p, "end back", s, Z, [(FIELD_Z, H - 6)])
         tabs(p, "bottom", s, X, [(0, x1)], margin=0)
+        lo, hi = _overlap(p[s], p["afzetbalk"])
+        hi[Y] = lo[Y] + T - TENON if lo[Y] < W / 2 else hi[Y]
+        lo[Y] = hi[Y] - (T - TENON) if hi[Y] > W / 2 else lo[Y]
+        p[s] = slot(p[s], lo, hi, X)  # off the outside face, so the tenon is the inner half and its mortise stays shut
         tabs(p, s, "afzetbalk", X, [(AFZET_X + 10, AFZET_X + AFZET_W - 10)])
         tabs(p, "poortenbalk", s, Z, [(FIELD_Z + 20, H - 12)])
     tabs(p, "bottom", "end back", Y, [(y0, y1)], margin=0)
@@ -166,9 +170,18 @@ def _grow(f: Face, a: float, b: float) -> Face | None:
     for kind in (Kind.ARC, Kind.INTERSECTION):  # OCC fails some offsets with arcs, square corners leave more
         try:
             return offset(offset(f, a, kind=kind), b, kind=kind)
-        except RuntimeError:
+        except (RuntimeError, ValueError):
             pass
     return None
+
+
+def _polygon(w: Wire) -> Face:
+    """w with its curves as 0.5 mm chords, for the loops OCC can't offset with the splines in them."""
+    pts = []
+    for e in w.order_edges():
+        n = 1 if e.geom_type == GeomType.LINE else max(2, int(e.length / 0.5))
+        pts += [e.position_at(i / n) for i in range(n)]
+    return Face(Wire.make_polygon(pts, close=True))
 
 
 def closed(f: Face, label: str) -> Face:
@@ -177,7 +190,7 @@ def closed(f: Face, label: str) -> Face:
     loops = [(Face(f.outer_wire()), BIT_R)] + [(Face(w), -BIT_R) for w in f.inner_wires()]
     done = []
     for g, r in loops:
-        h = _grow(g, r, -r)
+        h = _grow(g, r, -r) or _grow(_polygon(g.outer_wire()), r, -r)
         if h is None:
             print(f"{label}: a loop left as drawn, OCC can't offset it: {tuple(round(v) for v in g.bounding_box().size)} at {tuple(round(v) for v in g.center())}")
         done.append(h or g)

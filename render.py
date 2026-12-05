@@ -196,7 +196,8 @@ def main():
     shoot("assembled", (-0.7, -1.6, 1.0), (1.0, 0.2, 0.0), 35, (2400, 1200), corners(parts))
     shoot("corner", (2.2, -0.28, 0.22), (1.985, 0.015, 0.045), 60, (1600, 1200))
     shoot("poortjes", (1.2, 0.205, 0.42), (1.61, 0.205, 0.055), 42, (1800, 1000))
-    shoot("side", (1.0, -3.0, 0.04), (1.0, 0.0, 0.04), 50, (3200, 360), ortho=2.06)
+    shoot("side", (1.0, -3.0, 0.04), (1.0, 0.0, 0.04), 50, (3200, 400), ortho=2.06)
+    shoot("afzet", (0.08, -0.32, 0.26), (0.45, 0.12, 0.06), 35, (1800, 1200))
     for o in parts:
         o.location = Vector(json.loads((HERE / "out" / "explode.json").read_text()).get(o.name, (0, 0, 0))) / 1000
     bpy.context.view_layer.update()

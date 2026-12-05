@@ -1,40 +1,40 @@
 part,thickness,length,width,sheet x,sheet y,turned,pockets,note
-bottom,12.0,1988.0,398.0,7.0,7.0,,,
-side right,12.0,2000.0,63.0,7.0,419.0,,6mm 7mm,
-side left,12.0,2000.0,63.0,7.0,496.0,,6mm 7mm,
-end back,12.0,398.0,63.0,2021.0,7.0,,6mm 7mm,
-afzetbalk,12.0,55.0,410.0,2433.0,7.0,yes,7mm,
-poortenbalk,12.0,398.0,51.0,2009.0,84.0,,2mm 7mm B,"flip for B, register on OUTLINE"
-tussenwand 1,12.0,372.0,51.0,2021.0,149.0,,,
-tussenwand 2,12.0,372.0,51.0,2021.0,214.0,,,
-tussenwand 3,12.0,372.0,51.0,2021.0,279.0,,,
-schijf 1,12.0,52.0,52.0,2009.0,344.0,,,1 mm round-over by hand
-schijf 2,12.0,52.0,52.0,2069.0,344.0,,,1 mm round-over by hand
-schijf 3,12.0,52.0,52.0,2129.0,344.0,,,1 mm round-over by hand
-schijf 4,12.0,52.0,52.0,2189.0,344.0,,,1 mm round-over by hand
-schijf 5,12.0,52.0,52.0,2249.0,344.0,,,1 mm round-over by hand
-schijf 6,12.0,52.0,52.0,2309.0,344.0,,,1 mm round-over by hand
-schijf 7,12.0,52.0,52.0,2369.0,344.0,,,1 mm round-over by hand
-schijf 8,12.0,52.0,52.0,2021.0,404.0,,,1 mm round-over by hand
-schijf 9,12.0,52.0,52.0,2081.0,404.0,,,1 mm round-over by hand
-schijf 10,12.0,52.0,52.0,2141.0,404.0,,,1 mm round-over by hand
-schijf 11,12.0,52.0,52.0,2201.0,404.0,,,1 mm round-over by hand
-schijf 12,12.0,52.0,52.0,2261.0,404.0,,,1 mm round-over by hand
-schijf 13,12.0,52.0,52.0,2321.0,404.0,,,1 mm round-over by hand
-schijf 14,12.0,52.0,52.0,2381.0,431.0,,,1 mm round-over by hand
-schijf 15,12.0,52.0,52.0,2441.0,431.0,,,1 mm round-over by hand
-schijf 16,12.0,52.0,52.0,2021.0,464.0,,,1 mm round-over by hand
-schijf 17,12.0,52.0,52.0,2081.0,464.0,,,1 mm round-over by hand
-schijf 18,12.0,52.0,52.0,2141.0,464.0,,,1 mm round-over by hand
-schijf 19,12.0,52.0,52.0,2201.0,464.0,,,1 mm round-over by hand
-schijf 20,12.0,52.0,52.0,2261.0,464.0,,,1 mm round-over by hand
-schijf 21,12.0,52.0,52.0,2321.0,464.0,,,1 mm round-over by hand
-schijf 22,12.0,52.0,52.0,2381.0,491.0,,,1 mm round-over by hand
-schijf 23,12.0,52.0,52.0,2441.0,491.0,,,1 mm round-over by hand
-schijf 24,12.0,52.0,52.0,2021.0,524.0,,,1 mm round-over by hand
-schijf 25,12.0,52.0,52.0,2081.0,524.0,,,1 mm round-over by hand
-schijf 26,12.0,52.0,52.0,2141.0,524.0,,,1 mm round-over by hand
-schijf 27,12.0,52.0,52.0,2201.0,524.0,,,1 mm round-over by hand
-schijf 28,12.0,52.0,52.0,2261.0,524.0,,,1 mm round-over by hand
-schijf 29,12.0,52.0,52.0,2321.0,524.0,,,1 mm round-over by hand
-schijf 30,12.0,52.0,52.0,2381.0,551.0,,,1 mm round-over by hand
+bottom,12.0,1994.0,398.0,7.0,7.0,,,
+side right,12.0,2000.0,69.0,7.0,419.0,,6mm 7mm 5mm B 6mm B,"flip for B, register on OUTLINE"
+side left,12.0,2000.0,69.0,7.0,502.0,,5mm 6mm 6mm B 7mm B,"flip for B, register on OUTLINE"
+afzetbalk,12.0,410.0,80.0,2021.0,7.0,,7mm,
+end back,12.0,398.0,63.0,2021.0,101.0,,6mm 7mm 5mm B 6mm B,"flip for B, register on OUTLINE"
+poortenbalk,12.0,51.0,398.0,2445.0,7.0,yes,2mm 7mm B,"flip for B, register on OUTLINE"
+tussenwand 1,12.0,378.0,51.0,2021.0,178.0,,,
+tussenwand 2,12.0,378.0,51.0,2021.0,243.0,,,
+tussenwand 3,12.0,378.0,51.0,2021.0,308.0,,,
+schijf 1,12.0,52.0,52.0,2021.0,373.0,,,1 mm round-over by hand
+schijf 2,12.0,52.0,52.0,2081.0,373.0,,,1 mm round-over by hand
+schijf 3,12.0,52.0,52.0,2141.0,373.0,,,1 mm round-over by hand
+schijf 4,12.0,52.0,52.0,2201.0,373.0,,,1 mm round-over by hand
+schijf 5,12.0,52.0,52.0,2261.0,373.0,,,1 mm round-over by hand
+schijf 6,12.0,52.0,52.0,2321.0,373.0,,,1 mm round-over by hand
+schijf 7,12.0,52.0,52.0,2381.0,373.0,,,1 mm round-over by hand
+schijf 8,12.0,52.0,52.0,2441.0,419.0,,,1 mm round-over by hand
+schijf 9,12.0,52.0,52.0,2021.0,433.0,,,1 mm round-over by hand
+schijf 10,12.0,52.0,52.0,2081.0,433.0,,,1 mm round-over by hand
+schijf 11,12.0,52.0,52.0,2141.0,433.0,,,1 mm round-over by hand
+schijf 12,12.0,52.0,52.0,2201.0,433.0,,,1 mm round-over by hand
+schijf 13,12.0,52.0,52.0,2261.0,433.0,,,1 mm round-over by hand
+schijf 14,12.0,52.0,52.0,2321.0,433.0,,,1 mm round-over by hand
+schijf 15,12.0,52.0,52.0,2381.0,433.0,,,1 mm round-over by hand
+schijf 16,12.0,52.0,52.0,2441.0,479.0,,,1 mm round-over by hand
+schijf 17,12.0,52.0,52.0,2021.0,493.0,,,1 mm round-over by hand
+schijf 18,12.0,52.0,52.0,2081.0,493.0,,,1 mm round-over by hand
+schijf 19,12.0,52.0,52.0,2141.0,493.0,,,1 mm round-over by hand
+schijf 20,12.0,52.0,52.0,2201.0,493.0,,,1 mm round-over by hand
+schijf 21,12.0,52.0,52.0,2261.0,493.0,,,1 mm round-over by hand
+schijf 22,12.0,52.0,52.0,2321.0,493.0,,,1 mm round-over by hand
+schijf 23,12.0,52.0,52.0,2381.0,493.0,,,1 mm round-over by hand
+schijf 24,12.0,52.0,52.0,2441.0,539.0,,,1 mm round-over by hand
+schijf 25,12.0,52.0,52.0,2021.0,553.0,,,1 mm round-over by hand
+schijf 26,12.0,52.0,52.0,2081.0,553.0,,,1 mm round-over by hand
+schijf 27,12.0,52.0,52.0,2141.0,553.0,,,1 mm round-over by hand
+schijf 28,12.0,52.0,52.0,2201.0,553.0,,,1 mm round-over by hand
+schijf 29,12.0,52.0,52.0,2261.0,553.0,,,1 mm round-over by hand
+schijf 30,12.0,52.0,52.0,2321.0,553.0,,,1 mm round-over by hand
